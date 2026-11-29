@@ -8,11 +8,11 @@ PROFILES=('balanced','action','dialogue')
 KINDS=('action','reaction','humour','story','opinion','insight','other')
 def focus_settings(body):
     brief=str(body.get('focus_brief') or '').strip()
-    if len(brief)>800:raise ValueError('Keep the transcript focus under 800 characters.')
+    if len(brief)>800:raise ValueError('Transkript odağı 800 karakterin altında olmalı.')
     def phrases(key):
         value=body.get(key) or []
         if isinstance(value,str):value=value.split(',')
-        if not isinstance(value,list) or len(value)>20 or any(not isinstance(p,str) or len(p)>80 for p in value):raise ValueError('Use at most 20 phrases of 80 characters each.')
+        if not isinstance(value,list) or len(value)>20 or any(not isinstance(p,str) or len(p)>80 for p in value):raise ValueError('En fazla 20 ifade ve her biri en fazla 80 karakter olmalı.')
         return [p.strip().casefold() for p in value if p.strip()]
     return brief,phrases('include_phrases'),phrases('exclude_phrases')
 
@@ -71,7 +71,7 @@ def hook_supported(hook,text):
     shared=len(proposed&source)      # a punchy hook only has to name something that is really in the clip (numbers are checked separately)
     return shared>=1 and shared/max(1,len(proposed))>=.25
 def profile_weights(weights,profile='balanced'):
-    if profile not in PROFILES:raise ValueError('Choose Balanced, Action or Dialogue moments.')
+    if profile not in PROFILES:raise ValueError('Dengeli, Aksiyon veya Diyalog anlarını seçin.')
     out=dict(weights)
     factors={'balanced':{'llm':2.5,'motion':.5,'loud':.7,'shout':.65,'flash':.5,'strobe':.5,'cuts':.6},'dialogue':{'llm':3.5,'motion':.25,'loud':.4,'shout':.4,'flash':.25,'strobe':.25,'cuts':.4},'action':{}}[profile]
     for key,value in factors.items():out[key]=out.get(key,0)*value
@@ -90,7 +90,7 @@ def transcript_candidates(words,duration,length,count,focus=''):
         index=max(positions,key=merit);start=max(0,min(words[index]['start']-.3,duration-length));end=min(duration,start+length)
         visible=[w for w in words if start<=w['start']<end]
         if len(visible)<8:continue
-        out.append({'start':round(start,2),'end':round(end,2),'title':'Dialogue candidate','score':0,'reason':'Transcript-led candidate: review story, joke, opinion or insight','status':'done','proposal_kind':'dialogue','features':{}})
+        out.append({'start':round(start,2),'end':round(end,2),'title':'Diyalog adayı','score':0,'reason':'Transkriptten gelen aday: hikâye, espri, görüş veya içgörüyü incele','status':'done','proposal_kind':'dialogue','features':{}})
     return out
 
 def select(clips,count,profile='balanced'):

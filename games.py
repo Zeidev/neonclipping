@@ -104,11 +104,11 @@ def tags_of(game: str | None) -> list[str]:
 
 # What the AI is told when the game is known (from PeakCut's brain.GAME_RULES, MIT).
 GAME_RULES = """
-This video is {game}. Pick and describe the moments that only mean something with that game in mind:
-- A play, a death, a chase, a crash, a glitch, a discovery, or the streamer reacting to one.
-- The hook is what was said at that moment, or, if nothing was said, the name of what happened in two or three words
-  ("1 VS 3", "WASTED", "HE GOT ME", "CLUTCH"). Never a sentence that needs the game explained.
-- The title names the game when the clip is about it.
+Bu video {game}. Yalnızca bu oyunu bilince anlam kazanan anları seç ve betimle:
+- Bir hamle, bir ölüm, bir kovalama, bir çarpma, bir hata (glitch), bir keşif veya yayıncının bunlardan birine tepkisi.
+- Hook, o anda söylenen sözdür; hiçbir şey söylenmediyse olan şeyin iki üç kelimelik adıdır
+  ("1 VS 3", "WASTED", "HE GOT ME", "CLUTCH"). Oyunun açıklanmasını gerektiren bir cümle asla olmasın.
+- Klip bu oyunla ilgiliyse başlık oyunun adını söyler.
 """
 
 

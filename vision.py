@@ -37,15 +37,15 @@ def model():
 
 def describe(name,jpeg):
     import smart
-    prompt=('Describe only what is visibly present in this gameplay/video frame in one short sentence. '
-            'Ignore webcam faces, subtitles, HUD and interface text. Name a vehicle/object only if clear. '
-            'Do not infer a story, intent, outcome or an event between frames. If blank or unclear, say so.')
+    prompt=('Bu oyun/video karesinde yalnızca görünür olanı tek kısa cümleyle betimle. '
+            'Webcam yüzlerini, altyazıları, HUD ve arayüz metnini yok say. Bir aracı/nesneyi yalnızca netse adlandır. '
+            'Bir hikâye, niyet, sonuç veya kareler arası bir olay çıkarsama. Boş veya belirsizse bunu söyle.')
     payload=smart._payload(name,prompt,110,0)
     payload.pop('format',None)
     payload['images']=[base64.b64encode(jpeg).decode()]
     req=urllib.request.Request(OLLAMA+'/api/generate',json.dumps(payload).encode(),{'Content-Type':'application/json'})
     answer=clean_description(json.load(urllib.request.urlopen(req,timeout=120)).get('response',''))
-    if not answer:raise ValueError('The visual model returned no description.')
+    if not answer:raise ValueError('Görsel model bir açıklama döndürmedi.')
     return answer[:1200]
 
 
@@ -61,10 +61,10 @@ def inspect_facecam(source, at, box, name, reaction=False):
         timeout=12,
     )
     if not jpeg:return {'facecam':'unclear','reaction':'unclear'}
-    prompt=('Is this crop a real person visible in a webcam video? Game characters, logos and avatars do not count. '
-            'Return JSON only with facecam: yes, no or unclear. ')
+    prompt=('Bu kırpım, bir webcam videosunda görünen gerçek bir kişi mi? Oyun karakterleri, logolar ve avatarlar sayılmaz. '
+            'Yalnızca facecam alanıyla JSON döndür: yes, no veya unclear. ')
     if reaction:
-        prompt+='Also return reaction: laugh, surprise, neutral or unclear. Use only the visible expression in this frame.'
+        prompt+='Ayrıca reaction alanını da döndür: laugh, surprise, neutral veya unclear. Yalnızca bu karedeki görünür ifadeyi kullan.'
     payload=smart._payload(name,prompt,80,0)
     payload['images']=[base64.b64encode(jpeg).decode()]
     request=urllib.request.Request(OLLAMA+'/api/generate',json.dumps(payload).encode(),{'Content-Type':'application/json'})
@@ -79,12 +79,12 @@ def inspect_facecam(source, at, box, name, reaction=False):
 
 def review(source,start,duration,data,report=lambda text:None):
     name=model()
-    if not name:raise ValueError('Install a compatible local Gemma4 vision model in Ollama to use visual review.')
+    if not name:raise ValueError('Görsel inceleme için Ollama üzerinde uyumlu bir yerel Gemma4 görüntü modeli kurun.')
     frames=[];times=[]
     for fraction in (.15,.5,.85):
         at=start+duration*fraction
         image=subprocess.check_output(['ffmpeg','-v','error','-ss',str(at),'-i',str(source),'-frames:v','1','-vf','scale=640:-2','-f','image2pipe','-vcodec','mjpeg','-'],timeout=60)
-        if not image:raise ValueError('Could not extract the visual review frames.')
+        if not image:raise ValueError('Görsel inceleme kareleri çıkarılamadı.')
         frames.append(image);times.append(round(at,3))
     key=hashlib.sha256(name.encode()+b'visual-v1'+json.dumps(times).encode()+b''.join(frames)).hexdigest();folder=data/'vision'/key;path=folder/'review.json'
     if path.exists():
@@ -93,7 +93,7 @@ def review(source,start,duration,data,report=lambda text:None):
         return {**cached,'cached':True}
     folder.mkdir(parents=True,exist_ok=True);observations=[];began=time.monotonic()
     for i,(at,jpeg) in enumerate(zip(times,frames)):
-        report(f'Reading visual frame {i+1}/3 locally…')
+        report(f'Görsel kare yerel olarak okunuyor {i+1}/3…')
         description=describe(name,jpeg);(folder/(str(i)+'.jpg')).write_bytes(jpeg)
         observations.append({'time':at,'description':description,'image':f'/vision/frame/{key}/{i}'})
     result={'key':key,'model':name,'frames':observations,'seconds':round(time.monotonic()-began,2),'cached':False}
@@ -118,10 +118,10 @@ def attach(app,data,state,probe):
         try:
             import math
             start,end=float(body.get('start',0)),float(body['end']);duration=float(probe(data/(name+'.mp4'))['duration'])
-            if not all(map(math.isfinite,(start,end))) or not 0<=start<end<=duration+.1 or end-start>600:raise ValueError('Choose a source passage shorter than ten minutes.')
+            if not all(map(math.isfinite,(start,end))) or not 0<=start<end<=duration+.1 or end-start>600:raise ValueError('On dakikadan kısa bir kaynak bölüm seçin.')
         except (ValueError,TypeError,KeyError) as error:raise HTTPException(400,str(error))
-        if not model():raise HTTPException(409,'No compatible local Gemma4 vision model is available.')
-        job=uuid.uuid4().hex;state[job]={'status':'running','message':'Starting local visual review…'}
+        if not model():raise HTTPException(409,'Uyumlu bir yerel Gemma4 görüntü modeli yok.')
+        job=uuid.uuid4().hex;state[job]={'status':'running','message':'Yerel görsel inceleme başlıyor…'}
         def work():
             try:state[job]={'status':'done','review':review(data/(name+'.mp4'),start,end-start,data,lambda text:state[job].update(message=text))}
             except Exception as error:state[job]={'status':'error','error':str(error)[-500:]}

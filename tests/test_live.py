@@ -82,7 +82,7 @@ class Hype(unittest.TestCase):
         self.assertEqual(L.hype_percent(3, 0.0, history_buckets=0), 2)
 
     def test_labels(self):
-        self.assertEqual([L.hype_label(x) for x in (0, 30, 60, 90)], ['quiet', 'building momentum', 'hot', 'peak viral hype'])
+        self.assertEqual([L.hype_label(x) for x in (0, 30, 60, 90)], ['sakin', 'ivme kazanıyor', 'hareketli', 'zirve viral heyecan'])
 
 class Title(unittest.TestCase):
     def test_emoji_are_removed_and_text_kept(self):

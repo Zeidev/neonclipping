@@ -81,7 +81,7 @@ def attach(app, data_dir):
             return read_catalog(CATALOG)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             LOG.warning("Campaign directory unavailable: %s", exc)
-            raise HTTPException(503, "Campaigns are temporarily unavailable.") from exc
+            raise HTTPException(503, "Kampanyalar geçici olarak kullanılamıyor.") from exc
 
     @app.get("/campaigns")
     def list_campaigns():
@@ -94,7 +94,7 @@ def attach(app, data_dir):
     def open_campaign(selection: CampaignOpen):
         row = next((row for row in catalog()["platforms"] if row["id"] == selection.id), None)
         if row is None:
-            raise HTTPException(404, "Campaign platform not found.")
+            raise HTTPException(404, "Kampanya platformu bulunamadı.")
         with LOCK:
             counts = read_counts(clicks)
             counts[row["id"]] = counts.get(row["id"], 0) + 1

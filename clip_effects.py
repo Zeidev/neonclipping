@@ -20,10 +20,10 @@ def normalize(word):
 def settings(body):
     mode = body.get("censor_mode") or "off"
     if mode not in MODES:
-        raise ValueError("Choose a supported word censorship effect.")
+        raise ValueError("Desteklenen bir kelime sansürü efekti seç.")
     raw = body.get("censor_words") or ""
     if not isinstance(raw, str) or len(raw) > 1000:
-        raise ValueError("Enter at most 1,000 characters of words to censor.")
+        raise ValueError("Sansürlenecek kelimeler için en fazla 1.000 karakter gir.")
     words = {normalize(value) for value in raw.replace(",", " ").split()} - {""}
     return mode, words
 
@@ -31,14 +31,14 @@ def settings(body):
 def cues(body, duration):
     values = body.get("effect_cues") or []
     if not isinstance(values, list) or len(values) > 16:
-        raise ValueError("Choose up to 16 effects on this clip.")
+        raise ValueError("Bu klipte en fazla 16 efekt seç.")
     results = []
     for value in values:
         if not isinstance(value, dict) or value.get("kind") not in CUE_TYPES:
-            raise ValueError("Choose a supported action from the editor.")
+            raise ValueError("Düzenleyiciden desteklenen bir eylem seç.")
         at = value.get("at")
         if type(at) not in (int, float) or not math.isfinite(at) or not 0 <= at < duration:
-            raise ValueError("Effects must be placed inside this clip.")
+            raise ValueError("Efektler bu klibin içine yerleştirilmeli.")
         results.append((value["kind"], at))
     return results
 

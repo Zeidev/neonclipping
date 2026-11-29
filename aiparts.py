@@ -61,17 +61,17 @@ def plan_parts(duration, parts=None):
 
 def build_prompt(title, i, n, a, b, body, per_part=3, min_len=30, max_len=60, game_hint=''):
     return (
-        f'You are an expert short-form video editor (YouTube Shorts, Instagram Reels, TikTok).\n'
-        f'Below is part {i + 1} of {n} of the transcript of the video "{title}". This part covers {hms(a)} to {hms(b)}. '
-        f'Every line starts with its time in [HH:MM:SS].\n\n'
-        f'Task: find the {per_part} best moments in THIS part only. A good moment is complete and understandable on its own, '
-        f'{min_len} to {max_len} seconds long, and starts on a strong line. Prefer big reactions (shouting, "oh my god"), funny fails, '
-        f'crashes, chases, explosions, police, surprises and clear jokes or reveals{(". " + game_hint) if game_hint else "."} '
-        f'Use only times that appear in the transcript. Never invent times.\n\n'
-        f'Reply with ONLY a JSON array and nothing else:\n'
-        f'[{{"start":"HH:MM:SS","end":"HH:MM:SS","title":"short title","hook":"the first 8 words viewers will see"}}]\n'
-        f'If this part has nothing good, reply [].\n\n'
-        f'TRANSCRIPT:\n{body}\n')
+        f'Uzman bir kısa video editörüsün (YouTube Shorts, Instagram Reels, TikTok).\n'
+        f'Aşağıda "{title}" videosunun transkriptinin {n} bölümünden {i + 1}. bölümü var. Bu bölüm {hms(a)} ile {hms(b)} arasını kapsıyor. '
+        f'Her satır zamanıyla [SS:DD:SS] biçiminde başlıyor.\n\n'
+        f'Görev: YALNIZCA bu bölümdeki en iyi {per_part} anı bul. İyi bir an tek başına tamamlanmış ve anlaşılır, '
+        f'{min_len} ile {max_len} saniye arasında ve güçlü bir satırla başlıyor olmalı. Büyük tepkileri (bağırma, "aman tanrım"), komik fail\'leri, '
+        f'çarpmaları, kovalamacaları, patlamaları, polisleri, sürprizleri ve net şakaları ya da açığa çıkışları tercih et{(". " + game_hint) if game_hint else "."} '
+        f'Yalnızca transkriptte görünen zamanları kullan. Zaman asla uydurma.\n\n'
+        f'YALNIZCA bir JSON dizisiyle yanıtla, başka bir şey yazma:\n'
+        f'[{{"start":"HH:MM:SS","end":"HH:MM:SS","title":"kısa başlık","hook":"izleyicinin göreceği ilk 8 kelime"}}]\n'
+        f'Bu bölümde iyi bir şey yoksa [] ile yanıtla.\n\n'
+        f'TRANSKRİPT:\n{body}\n')
 
 
 def split(title, words, duration, parts=None, per_part=3, min_len=30, max_len=60, game_hint=''):
@@ -138,16 +138,16 @@ def parse_answers(text, duration=None, min_len=8, max_len=180):
     for c in cand:
         a, b = c['start'], c['end']
         if a is None or b is None:
-            rejected.append({**c, 'why': 'time not understood'})
+            rejected.append({**c, 'why': 'zaman anlaşılmadı'})
         elif b <= a:
-            rejected.append({**c, 'why': 'end is before start'})
+            rejected.append({**c, 'why': 'bitiş başlangıçtan önce'})
         elif b - a < min_len:
-            rejected.append({**c, 'why': f'shorter than {min_len} s'})
+            rejected.append({**c, 'why': f'{min_len} saniyeden kısa'})
         elif b - a > max_len:
             c['end'] = a + max_len                              # a chatbot that rambles: keep the strong opening
             moments.append(c)
         elif duration and a >= duration:
-            rejected.append({**c, 'why': 'starts after the video ends'})
+            rejected.append({**c, 'why': 'video bittikten sonra başlıyor'})
         else:
             if duration and b > duration:
                 c['end'] = duration
@@ -156,7 +156,7 @@ def parse_answers(text, duration=None, min_len=8, max_len=180):
     clean = []
     for m in moments:                                           # overlapping answers (the same moment twice): keep the first
         if clean and m['start'] < clean[-1]['end'] - 2:
-            rejected.append({**m, 'why': 'overlaps the previous moment'})
+            rejected.append({**m, 'why': 'önceki anla çakışıyor'})
             continue
         clean.append(m)
     return clean[:40], rejected
@@ -169,32 +169,32 @@ def attach(app):
     def ai_parts(b: dict):
         url = str(b.get('url', '')).strip()
         if not re.match(r'https?://', url):
-            raise HTTPException(400, 'Paste a YouTube video link.')
+            raise HTTPException(400, 'Bir YouTube video bağlantısı yapıştırın.')
         try:
             per_part = max(1, min(10, int(b.get('per_part', 3))))
             min_len = max(8, min(120, int(b.get('min_len', 30))))
             max_len = max(min_len + 5, min(180, int(b.get('max_len', 60))))
             parts = int(b['parts']) if b.get('parts') else None
         except (TypeError, ValueError):
-            raise HTTPException(400, 'Check the numbers for parts, moments per part and clip length.')
+            raise HTTPException(400, 'Parça sayısı, her parçadaki an sayısı ve klip uzunluğu değerlerini kontrol edin.')
         try:
             import ytdl
             from captions_yt import from_info
             with ytdl.YDL({'quiet': True, 'no_warnings': True, 'skip_download': True, 'noplaylist': True, 'socket_timeout': 20}) as y:
                 info = y.extract_info(url, download=False)
         except Exception as e:
-            raise HTTPException(400, 'Could not read that video: ' + str(e)[:160])
+            raise HTTPException(400, 'Bu video okunamadı: ' + str(e)[:160])
         if info.get('is_live') or info.get('live_status') in ('is_live', 'is_upcoming'):
-            raise HTTPException(400, 'This stream is live now. Use Live clipping, or wait until it has ended.')
+            raise HTTPException(400, 'Bu yayın şu an canlı. Canlı klip özelliğini kullanın veya yayın bitene kadar bekleyin.')
         words = None
         try:
             words = from_info(info)
         except Exception:
             words = None
         if not words:
-            raise HTTPException(400, 'This video has no YouTube captions, so there is no transcript to split. Use Make clips: it transcribes locally.')
+            raise HTTPException(400, 'Bu videoda YouTube altyazısı yok, bölünecek transkript yok. Klip oluştur kullanın: transkripti yerel olarak çıkarır.')
         duration = float(info.get('duration') or (words[-1]['end'] + 5))
-        title = str(info.get('title') or 'the video')[:120]
+        title = str(info.get('title') or 'video')[:120]
         data = split(title, words, duration, parts, per_part, min_len, max_len, str(b.get('hint', ''))[:200])
         return {'title': title, 'duration': round(duration), 'words': len(words), 'parts': data, 'url': url}
 
@@ -202,7 +202,7 @@ def attach(app):
     def ai_answers(b: dict):
         text = str(b.get('text', ''))
         if len(text) > 400_000:
-            raise HTTPException(400, 'That is too much text to read at once.')
+            raise HTTPException(400, 'Bu kadar metin tek seferde okunamaz.')
         duration = b.get('duration')
         try:
             duration = float(duration) if duration else None
@@ -210,5 +210,5 @@ def attach(app):
             duration = None
         moments, rejected = parse_answers(text, duration)
         if not moments:
-            raise HTTPException(400, 'No moments found in that text. Paste the chatbot answers (JSON or lines like 12:30-13:10 title).')
+            raise HTTPException(400, 'O metinde hiç an bulunamadı. Sohbet botu yanıtlarını yapıştırın (JSON veya 12:30-13:10 başlık biçimindeki satırlar).')
         return {'moments': [{**m, 'start_label': hms(m['start']), 'end_label': hms(m['end'])} for m in moments], 'rejected': rejected}

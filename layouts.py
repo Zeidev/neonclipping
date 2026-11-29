@@ -2,26 +2,26 @@
 import math
 
 CATALOG = [
-    ('stack', 'Face + gameplay', 'Camera above the action'),
-    ('bottom', 'Gameplay + face', 'Camera below the action'),
-    ('blur', 'Blurred fill', 'Keep the complete source'),
-    ('fill', 'Fill screen', 'Full-frame centre crop'),
-    ('game', 'Gameplay only', 'Use your selected game area'),
-    ('pip_tl', 'Camera top-left', 'Floating selected facecam'),
-    ('pip_tr', 'Camera top-right', 'Floating selected facecam'),
-    ('pip_bl', 'Camera bottom-left', 'Floating selected facecam'),
-    ('pip_br', 'Camera bottom-right', 'Floating selected facecam'),
-    ('circle', 'Circle camera', 'Round facecam above gameplay'),
-    ('side', 'Side by side', 'Camera and gameplay columns'),
+    ('stack', 'Yüz + oyun', 'Kamera aksiyonun üstünde'),
+    ('bottom', 'Oyun + yüz', 'Kamera aksiyonun altında'),
+    ('blur', 'Bulanık dolgu', 'Tam kaynağı koru'),
+    ('fill', 'Ekranı doldur', 'Tam çerçeve ortadan kırpma'),
+    ('game', 'Yalnızca oyun', 'Seçtiğin oyun alanını kullan'),
+    ('pip_tl', 'Kamera sol üst', 'Yüzen seçili yüz kamerası'),
+    ('pip_tr', 'Kamera sağ üst', 'Yüzen seçili yüz kamerası'),
+    ('pip_bl', 'Kamera sol alt', 'Yüzen seçili yüz kamerası'),
+    ('pip_br', 'Kamera sağ alt', 'Yüzen seçili yüz kamerası'),
+    ('circle', 'Daire kamera', 'Oyunun üstünde yuvarlak yüz kamerası'),
+    ('side', 'Yan yana', 'Kamera ve oyun sütunları'),
 ]
 
 ASPECTS={'vertical':(1080,1920),'square':(1080,1080),'portrait':(1080,1350),'landscape':(1920,1080),'threefour':(1080,1440)}
 
 def output_settings(body):
     aspect=str(body.get('aspect','vertical'))
-    if aspect not in ASPECTS:raise ValueError('Choose a supported aspect ratio.')
+    if aspect not in ASPECTS:raise ValueError('Desteklenen bir en-boy oranı seç.')
     resolution=int(body.get('resolution',1080));fps=int(body.get('fps') or 0)
-    if resolution not in (720,1080,2160) or fps not in (0,24,30,60):raise ValueError('Choose 720, 1080 or 2160 and a supported frame rate.')
+    if resolution not in (720,1080,2160) or fps not in (0,24,30,60):raise ValueError('720, 1080 veya 2160 ve desteklenen bir kare hızı seç.')
     width,height=ASPECTS[aspect];scale=resolution/1080
     return int(width*scale)//2*2,int(height*scale)//2*2,fps
 
@@ -35,9 +35,9 @@ def text_positions(name, top=.32, caption_y=1450, width=1080, height=1920):
     return {'hook_y':round(hook_y),'caption_y':round(position)}
 
 def geometry(name, top=.32, width=1080, height=1920):
-    if name not in {x[0] for x in CATALOG}:raise ValueError('Choose a valid layout.')
+    if name not in {x[0] for x in CATALOG}:raise ValueError('Geçerli bir düzen seç.')
     top=float(top)
-    if not math.isfinite(top) or not .2<=top<=.5:raise ValueError('Face size must be between 20% and 50%.')
+    if not math.isfinite(top) or not .2<=top<=.5:raise ValueError('Yüz boyutu %20 ile %50 arasında olmalı.')
     h=int(top*height)//2*2
     full={'source':'full','x':0,'y':0,'w':width,'h':height};game={**full,'source':'game'}
     if name=='blur':return {'mode':'blur','layers':[],'width':width,'height':height}

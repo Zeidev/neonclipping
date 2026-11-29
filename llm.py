@@ -16,18 +16,20 @@ OLLAMA = 'http://127.0.0.1:11434'
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('NEONCLIPPING_DATA_DIR', str(ROOT / 'data')))
 PRESETS = {
-    'groq': {'label': 'Groq (fast, free tier)', 'base_url': 'https://api.groq.com/openai/v1', 'model': 'llama-3.3-70b-versatile',
-             'key_url': 'https://console.groq.com/keys', 'free': 'Free tier with daily limits per model, no card needed. Very fast.'},
+    'groq': {'label': 'Groq (hızlı, ücretsiz katman)', 'base_url': 'https://api.groq.com/openai/v1', 'model': 'llama-3.3-70b-versatile',
+             'key_url': 'https://console.groq.com/keys', 'free': 'Model başına günlük limitli ücretsiz katman, kart gerekmez. Çok hızlı.'},
     'gemini': {'label': 'Google Gemini', 'base_url': 'https://generativelanguage.googleapis.com/v1beta/openai', 'model': 'gemini-2.5-flash',
-               'key_url': 'https://aistudio.google.com/apikey', 'free': 'Free tier in Google AI Studio with daily limits (they change often; AI Studio shows yours).'},
+               'key_url': 'https://aistudio.google.com/apikey', 'free': 'Google AI Studio üzerinde günlük limitli ücretsiz katman (sık değişir; kotanızı AI Studio gösterir).'},
     'nvidia': {'label': 'NVIDIA (build.nvidia.com)', 'base_url': 'https://integrate.api.nvidia.com/v1', 'model': 'meta/llama-3.3-70b-instruct',
-               'key_url': 'https://build.nvidia.com/settings/api-keys', 'free': 'Free trial credits after you verify the account (about 1,000 to start, reported 40 requests a minute).'},
+               'key_url': 'https://build.nvidia.com/settings/api-keys', 'free': 'Hesap doğrulandıktan sonra ücretsiz deneme kredisi (başlangıçta yaklaşık 1.000; dakikada 40 istek bildiriliyor).'},
     'xai': {'label': 'xAI Grok', 'base_url': 'https://api.x.ai/v1', 'model': '',
-            'key_url': 'https://console.x.ai', 'free': 'New accounts have received free trial credits; the console shows the current offer. Press Find models.'},
+            'key_url': 'https://console.x.ai', 'free': 'Yeni hesaplara ücretsiz deneme kredisi verildi; güncel teklifi konsol gösterir. "Modelleri getir"e basın.'},
     'openrouter': {'label': 'OpenRouter', 'base_url': 'https://openrouter.ai/api/v1', 'model': 'meta-llama/llama-3.3-70b-instruct',
-                   'key_url': 'https://openrouter.ai/keys', 'free': 'Many models, one key; some models are free with limits.'},
-    'openai': {'label': 'OpenAI', 'base_url': 'https://api.openai.com/v1', 'model': 'gpt-4o-mini', 'key_url': 'https://platform.openai.com/api-keys', 'free': 'Paid.'},
-    'lmstudio': {'label': 'LM Studio on this PC', 'base_url': 'http://127.0.0.1:1234/v1', 'model': '', 'key_url': 'https://lmstudio.ai', 'free': 'Free, runs on this PC.'},
+                   'key_url': 'https://openrouter.ai/keys', 'free': 'Tek anahtarla birçok model; bazı modeller limitli olarak ücretsiz.'},
+    'openai': {'label': 'OpenAI', 'base_url': 'https://api.openai.com/v1', 'model': 'gpt-4o-mini', 'key_url': 'https://platform.openai.com/api-keys', 'free': 'Ücretli.'},
+    'lmstudio': {'label': 'Bu bilgisayarda LM Studio', 'base_url': 'http://127.0.0.1:1234/v1', 'model': '', 'key_url': 'https://lmstudio.ai', 'free': 'Ücretsiz, bu bilgisayarda çalışır.'},
+    'custom': {'label': 'Özel (OpenAI uyumlu, elle gir)', 'base_url': '', 'model': '',
+               'key_url': '', 'free': 'OpenAI uyumlu her adres: kendi sunucunuz, vLLM, Ollama, Azure uyumlu ağ geçidi...'},
 }
 
 
@@ -43,7 +45,7 @@ def list_models(base_url=None, api_key=None):
         with urllib.request.urlopen(urllib.request.Request(base + '/models', headers=headers), timeout=20) as r:
             data = json.loads(r.read(4_000_000).decode('utf-8', 'replace'))
     except urllib.error.HTTPError as e:
-        raise RuntimeError(f'The provider answered HTTP {e.code}: check the key.') from None
+        raise RuntimeError(f'Sağlayıcı HTTP {e.code} yanıtı verdi: anahtarı kontrol edin.') from None
     rows = data.get('data') if isinstance(data, dict) else data
     ids = sorted({str(m.get('id')) for m in rows or [] if isinstance(m, dict) and m.get('id')})
     text = [i for i in ids if not re.search(r'embed|whisper|tts|image|vision-only|guard|rerank|audio|moderation|dall|sora', i, re.I)]
@@ -58,13 +60,13 @@ def valid_base_url(value):
     """https anywhere, or http only for this computer (LM Studio, llama.cpp). Returns the cleaned URL or raises ValueError."""
     url = str(value or '').strip().rstrip('/')
     if len(url) > 300:
-        raise ValueError('The address is too long.')
+        raise ValueError('Adres çok uzun.')
     p = urlparse(url)
     local = (p.hostname or '').lower() in ('127.0.0.1', 'localhost', '::1')
     if p.scheme not in ('https', 'http') or not p.hostname or p.username or p.password:
-        raise ValueError('Enter the provider address, for example https://api.groq.com/openai/v1')
+        raise ValueError('Sağlayıcı adresini girin, örnek: https://api.groq.com/openai/v1')
     if p.scheme == 'http' and not local:
-        raise ValueError('Use https for providers on the internet (http is only allowed for this computer).')
+        raise ValueError('İnternetteki sağlayıcılar için https kullanın (http yalnızca bu bilgisayar için serbest).')
     return url
 
 
@@ -159,7 +161,7 @@ def _chat(cfg, prompt, budget, temperature, json_mode, timeout=60):
 def cloud_complete(prompt, budget=250, temperature=.25, json_mode=True):
     cfg = config()
     if not cfg:
-        raise RuntimeError('Cloud AI is not set up.')
+        raise RuntimeError('Bulut AI kurulu değil.')
     last = None
     for attempt in range(3):
         try:
@@ -184,7 +186,7 @@ def cloud_complete(prompt, budget=250, temperature=.25, json_mode=True):
                 continue
             break
     code = f'HTTP {last.code}' if isinstance(last, urllib.error.HTTPError) else type(last).__name__
-    raise RuntimeError(f'Cloud AI request failed ({code}): ' + _scrub(last, cfg['api_key']))
+    raise RuntimeError(f'Bulut AI isteği başarısız ({code}): ' + _scrub(last, cfg['api_key']))
 
 
 def complete(model, payload):
@@ -213,7 +215,7 @@ def test():
     """Tiny real request so the user sees whether the key, address and model work."""
     started = time.monotonic()
     try:
-        answer = cloud_complete('Reply ONLY with JSON: {"ok": true}', 30, 0, True)
+        answer = cloud_complete('YALNIZCA şu JSON ile yanıtla: {"ok": true}', 30, 0, True)
         parse_json(answer)
         return {'ok': True, 'ms': int((time.monotonic() - started) * 1000), 'model': (config() or {}).get('model', '')}
     except Exception as e:      # noqa: BLE001

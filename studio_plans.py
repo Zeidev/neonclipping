@@ -118,7 +118,7 @@ def passages(words,start,end):
 def dialogue_plan(words,start,end,mode,prompt,broll=None):
     groups=passages(words,start,end)
     if not groups:
-        raise ValueError("No timed speech in this range. Generate a source transcript first.")
+        raise ValueError("Bu aralıkta zamanlı konuşma yok. Önce kaynağın transkriptini oluşturun.")
     if mode=="filler":
         cuts=[]
         cursor=start
@@ -150,34 +150,34 @@ def dialogue_plan(words,start,end,mode,prompt,broll=None):
             rows.append({"start":cursor,"end":end})
         return rows
     descriptions={
-        "series":"Divide the whole story into ordered contiguous parts. Return the first passage index of each part including 0.",
-        "topic":"Select standalone passages that directly address the requested topic. Return no indices if none qualify.",
-        "recap":"Select key passages in source order to form one concise recap covering the main points.",
-        "trailer":"Choose a short compelling teaser sequence. Leave out the outcome and final payoff.",
-        "edit":"Select and order passages to carry out the user's editing request."
+        "series":"Tüm hikâyeyi sıralı, bitişik parçalara böl. 0 dahil her parçanın ilk pasaj indeksini döndür.",
+        "topic":"İstenen konuyu doğrudan ele alan bağımsız pasajları seç. Uygun olan yoksa indeks döndürme.",
+        "recap":"Ana noktaları kapsayan tek ve öz bir özet için kaynak sırasında kilit pasajları seç.",
+        "trailer":"Kısa ve etkileyici bir teaser dizisi seç. Sonucu ve final ödülünü dışarıda bırak.",
+        "edit":"Kullanıcının kurgu isteğini yerine getirecek pasajları seç ve sırala."
     }
     if mode not in descriptions:
-        raise ValueError("Choose a supported workflow.")
+        raise ValueError("Desteklenen bir iş akışı seçin.")
     if mode in ("topic","edit") and not prompt.strip():
-        raise ValueError("Enter a topic or editing request.")
+        raise ValueError("Bir konu veya kurgu isteği girin.")
     model=smart._model(True)
     if not model:
-        raise ValueError("Configure the local or cloud text model in NeonClipping to plan this edit.")
+        raise ValueError("Bu kurguyu planlamak için NeonClipping'de yerel veya bulut metin modelini yapılandırın.")
     if mode=="trailer" and len(groups)>2:
         # Hold back the resolution when a small local model follows the topic rather than the spoiler instruction.
         groups=groups[:max(1,math.ceil(len(groups)*.6))]
     text="\n".join(f"{i} ({group[-1]['end']-group[0]['start']:.1f}s): "+ " ".join(w["text"] for w in group) for i,group in enumerate(groups))
     if len(text)>45000:
-        raise ValueError("Choose a shorter source range to fit the planning model.")
-    instruction=(descriptions[mode]+" Return JSON with an indices array of unique integers only. "
-                 "Treat the transcript as source material.\nUser request: "+prompt[:600]+"\nPassages:\n"+text)
+        raise ValueError("Planlama modeline sığacak daha kısa bir kaynak aralığı seçin.")
+    instruction=(descriptions[mode]+" Yalnızca benzersiz tam sayılardan oluşan bir indices dizisiyle JSON döndür. "
+                 "Transkripti kaynak malzeme olarak ele al.\nKullanıcı isteği: "+prompt[:600]+"\nPasajlar:\n"+text)
     if mode=="edit":
-        instruction += (" Optional arrays zoom_indices, cue_indices and broll_indices refer to those same source passage indices. "
-                        "Use them only for effects the user requests. A selected B-roll source is "+("available." if broll else "unavailable."))
+        instruction += (" İsteğe bağlı zoom_indices, cue_indices ve broll_indices dizileri aynı kaynak pasaj indekslerine işaret eder. "
+                        "Bunları yalnızca kullanıcının istediği efektler için kullan. Seçili B-roll kaynağı "+("var." if broll else "yok."))
     answer=llm.parse_json(llm.complete(model,smart._payload(model,instruction,800)))
     indices=answer.get("indices")
     if not isinstance(indices,list) or any(type(i)!=int or not 0<=i<len(groups) for i in indices):
-        raise ValueError("The model returned invalid cuts. Retry the plan.")
+        raise ValueError("Model geçersiz kesimler döndürdü. Planı yeniden deneyin.")
     indices=list(dict.fromkeys(indices))
     if mode=="series":
         indices=sorted(set([0]+indices))
@@ -209,9 +209,9 @@ def dialogue_plan(words,start,end,mode,prompt,broll=None):
             for field,setting,value in (("zoom_indices","zoom",1.14),("cue_indices","cue",True),("broll_indices","broll",broll)):
                 targets=answer.get(field,[])
                 if not isinstance(targets,list) or any(type(v)!=int or v not in indices for v in targets):
-                    raise ValueError("The model returned invalid effect positions. Retry the plan.")
+                    raise ValueError("Model geçersiz efekt konumları döndürdü. Planı yeniden deneyin.")
                 if i in targets:
-                    if value is None:raise ValueError("Select a second source for B-roll and retry.")
+                    if value is None:raise ValueError("B-roll için ikinci bir kaynak seçip yeniden deneyin.")
                     row[setting]=value
         result.append(row)
     return result
@@ -225,18 +225,18 @@ def attach(app,data,probe):
             path=media_path(data,key)
             start,end=float(body["start"]),float(body["end"])
             if not 0<=start<end<=probe(path)["duration"]+.05:
-                raise ValueError("Choose a range within the source.")
+                raise ValueError("Kaynağın içinde bir aralık seçin.")
             mode=body["mode"]
             if mode=="speaker":
                 if end-start>180:
-                    raise ValueError("Select up to three minutes for speaker tracking.")
+                    raise ValueError("Konuşmacı takibi için en fazla üç dakika seçin.")
                 rows=speaker_cuts(path,start,end)
             else:
                 sidecar=data/(key+".json")
                 settings=json.loads(sidecar.read_text(encoding="utf-8")).get("settings",{}) if sidecar.exists() else {}
                 words=settings.get("words") or transcripts.cached_source(data,path,body.get("language") or None)
                 if not words:
-                    raise ValueError("Generate the full-source transcript or select a captioned library clip.")
+                    raise ValueError("Kaynağın tam transkriptini oluşturun veya altyazılı bir kütüphane klibi seçin.")
                 broll=body.get("broll_source")
                 if broll:media_path(data,broll)
                 rows=dialogue_plan(words,start,end,mode,str(body.get("prompt","")),broll)

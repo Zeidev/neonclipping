@@ -84,7 +84,7 @@ def _turbo_spec():
     ok=complete()
     if not ok:
         if not internet_ok():
-            raise RuntimeError('The speech model is not downloaded yet and huggingface.co cannot be reached. Connect to the internet once so it can download (about 1.6 GB), or use YouTube captions.')
+            raise RuntimeError('Konuşma modeli henüz indirilmedi ve huggingface.co adresine ulaşılamıyor. İndirebilmesi için bir kez internete bağlan (yaklaşık 1.6 GB) ya da YouTube altyazılarını kullan.')
         try:
             from huggingface_hub import snapshot_download
             snapshot_download(repo)
@@ -103,7 +103,7 @@ def _load_audio(path):
 
 
 def transcribe(source,start,end,data,report=lambda message:None,language=None,model=None):
-    report('Loading local speech model (first use may download it)')
+    report('Yerel konuşma modeli yükleniyor (ilk kullanımda indirilebilir)')
     from faster_whisper import WhisperModel
     spec=model or os.environ.get('FACECAM_ASR_MODEL','') or (_best_hindi() if language in ('hi','hinglish') else '')
     if not spec:
@@ -119,13 +119,13 @@ def transcribe(source,start,end,data,report=lambda message:None,language=None,mo
         audio=data/(key+'.wav')
         subprocess.run(['ffmpeg','-y','-v','error','-ss',str(start),'-t',str(end-start),'-i',str(source),'-vn','-ac','1','-ar','16000',str(audio)],capture_output=True,check=True,timeout=300)
         try:
-            report('Transcribing selected clip locally')
+            report('Seçilen klip yerel olarak yazıya dökülüyor')
             # 'hinglish' = Hindi speech written in Roman letters (a Roman-script prompt steers Whisper to it)
             prompt=DEVA_PROMPT if language in ('hi','hinglish') else None
             segments,info=MODEL.transcribe(_load_audio(audio),beam_size=5,language=('hi' if language=='hinglish' else language) or None,initial_prompt=prompt,word_timestamps=True,vad_filter=True,condition_on_previous_text=False)
             words=[]
             for segment in segments:
-                report(f'speech {int(segment.end)}/{int(end-start)} s')
+                report(f'konuşma {int(segment.end)}/{int(end-start)} s')
                 for w in segment.words or []:
                     text=w.word.strip()
                     if language=='hinglish':text=ascii_fold(to_hinglish(text)).strip()

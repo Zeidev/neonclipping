@@ -90,12 +90,12 @@ def variants(base):
         out.append(({**base, 'extractor_args': {'youtube': {'player_client': clients}}}, False))
     return out
 
-GUIDE = ("YouTube blocked this download (its bot check). This happens on shared, mobile-data or VPN internet. Fix, easiest first: "
-         "1) Click Upload video and upload the MP4 instead (always works). "
-         "2) Sign in to YouTube in Chrome, then set NEONCLIPPING_COOKIES_BROWSER=chrome (Edge or Firefox also work) and restart "
-         "(see README: YouTube bot check). "
-         "3) Try another network (home Wi-Fi, VPN off). "
-         "The tool already updated its downloader and tried several other YouTube modes.")
+GUIDE = ("YouTube bu indirmeyi engelledi (bot kontrolü). Bu, paylaşılan, mobil veri ya da VPN internetinde olur. Düzeltme, en kolaydan başlayarak: "
+         "1) Video yükle'ye tıkla ve bunun yerine MP4 dosyasını yükle (her zaman çalışır). "
+         "2) Chrome'da YouTube'a giriş yap, sonra NEONCLIPPING_COOKIES_BROWSER=chrome ayarla (Edge ya da Firefox da olur) ve yeniden başlat "
+         "(bkz. README: YouTube bot kontrolü). "
+         "3) Başka bir ağ dene (ev Wi-Fi'ı, VPN kapalı). "
+         "Araç indiricisini zaten güncelledi ve birkaç farklı YouTube modu denedi.")
 
 class YDL:
     """Drop-in for yt_dlp.YoutubeDL: supports `with YDL(opts) as y: y.extract_info(...)` and `y.download([...])`."""

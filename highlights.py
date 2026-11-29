@@ -128,11 +128,11 @@ def rank(source, duration, count=4, length=30, report=lambda seconds: None, moti
         parts = {'motion': motion, 'audio jump': loud, 'shouting': shout, 'cuts': cut, 'game sounds': bang}
         lo, hi = int(start), max(int(start) + 1, int(end))
         top = sorted(parts, key=lambda k: -parts[k][int(center) - 3:int(center) + 4].mean() if len(parts[k]) else 0)[:2]
-        clips.append({'start': round(start, 2), 'end': round(end, 2), 'title': f'Activity highlight {len(clips) + 1}',
+        clips.append({'start': round(start, 2), 'end': round(end, 2), 'title': f'Etkinlik öne çıkanı {len(clips) + 1}',
                       'score': round(float(smooth[center]) * 100 / max(float(smooth.max()), 1e-6)),
-                      'reason': 'Peak: ' + ' + '.join(top), 'status': 'done',
+                      'reason': 'Zirve: ' + ' + '.join(top), 'status': 'done',
                       'features': {'bang': float(bang[lo:hi].max()) if has_audio else None, 'loud': float(loud[lo:hi].mean()) if has_audio else None, 'shout': float(shout[lo:hi].mean()) if has_audio else None,
                                    'motion': float(motion[lo:hi].mean()) if motion_on else None, 'cuts': float(cut[lo:hi].mean()) if motion_on else None}})
         if len(clips) >= count: break
-    if not clips: clips = [{'start': 0, 'end': round(length, 2), 'title': 'Review source opening', 'score': 0, 'reason': 'No strong activity peak found', 'status': 'done'}]
+    if not clips: clips = [{'start': 0, 'end': round(length, 2), 'title': 'Kaynağın başlangıcını incele', 'score': 0, 'reason': 'Güçlü bir etkinlik zirvesi bulunamadı', 'status': 'done'}]
     return clips

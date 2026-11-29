@@ -30,18 +30,18 @@ def parse_creator(text):
     """-> dict(platform, ref, url, name). Twitch: name or link. YouTube: @handle, channel link or a link with /@handle."""
     t = (text or '').strip()
     if not t:
-        raise ValueError('Type a Twitch name or paste a Twitch / YouTube channel link.')
+        raise ValueError('Bir Twitch adı yaz ya da bir Twitch / YouTube kanal linki yapıştır.')
     if 'youtu' in t:
         m = re.search(r'youtube\.com/(@[\w.\-]{2,60}|channel/UC[A-Za-z0-9_-]{20,24}|c/[\w.\-]{2,60}|user/[\w.\-]{2,60})', t)
         if not m:
-            raise ValueError('Paste the YouTube channel link (youtube.com/@name or youtube.com/channel/...), not a video link.')
+            raise ValueError('YouTube kanal linkini yapıştır (youtube.com/@name ya da youtube.com/channel/...), video linki değil.')
         path = m.group(1)
         return {'platform': 'youtube', 'ref': path, 'url': 'https://www.youtube.com/' + path,
                 'name': path.split('/')[-1].lstrip('@')}
     m = re.search(r'twitch\.tv/([A-Za-z0-9_]{3,25})', t)
     channel = (m.group(1) if m else t.lstrip('#@')).lower()
     if not re.fullmatch(r'[a-z0-9_]{3,25}', channel):
-        raise ValueError('Type a Twitch name (like kaicenat), a twitch.tv link, or a YouTube channel link.')
+        raise ValueError('Bir Twitch adı (kaicenat gibi), bir twitch.tv linki ya da bir YouTube kanal linki yaz.')
     return {'platform': 'twitch', 'ref': channel, 'url': 'https://twitch.tv/' + channel, 'name': channel}
 
 
@@ -209,9 +209,9 @@ def attach(app, data, live, start_live):
         with lock:
             rows = load()
             if any(r['platform'] == c['platform'] and r['ref'].lower() == c['ref'].lower() for r in rows):
-                raise HTTPException(400, c['name'] + ' is already in your list.')
+                raise HTTPException(400, c['name'] + ' zaten listende.')
             if len(rows) >= 30:
-                raise HTTPException(400, 'The list holds up to 30 creators. Remove one first.')
+                raise HTTPException(400, 'Liste en fazla 30 yayıncı tutar. Önce birini çıkar.')
             c.update(id=uuid.uuid4().hex[:12], auto=b.get('auto', True) is not False, added=time.time(), opts=opts_from(b))
             rows.append(c)
             save(rows)
@@ -222,7 +222,7 @@ def attach(app, data, live, start_live):
         for r in rows:
             if r['id'] == cid:
                 return r
-        raise HTTPException(404, 'Creator not found.')
+        raise HTTPException(404, 'Yayıncı bulunamadı.')
 
     @app.post('/creators/{cid}/auto')
     def creators_auto(cid: str, b: dict):

@@ -13,14 +13,14 @@ def appearance(body):
         value=body.get(key)
         if value in (None,''):continue
         if key=='caption_font':
-            if not isinstance(value,str) or not re.fullmatch(r'[\w -]{1,80}',value):raise ValueError('Use a font family name with letters, numbers, spaces or hyphens.')
+            if not isinstance(value,str) or not re.fullmatch(r'[\w -]{1,80}',value):raise ValueError('Harf, sayı, boşluk ya da tire içeren bir yazı tipi adı kullan.')
         elif key in ('caption_color','caption_active','caption_outline'):
-            if not isinstance(value,str) or not re.fullmatch(r'#[0-9a-fA-F]{6}',value):raise ValueError('Choose a six-digit caption colour.')
+            if not isinstance(value,str) or not re.fullmatch(r'#[0-9a-fA-F]{6}',value):raise ValueError('Altı haneli bir altyazı rengi seç.')
             value=value.upper()
         else:
             value=float(value)
             lo,hi=(24,140) if key=='caption_size' else (1,12)
-            if not math.isfinite(value) or not lo<=value<=hi or value!=int(value):raise ValueError('Caption size must be 24–140; group size 1–12.')
+            if not math.isfinite(value) or not lo<=value<=hi or value!=int(value):raise ValueError('Altyazı boyutu 24–140; grup boyutu 1–12 olmalı.')
             value=int(value)
         result[key]=value
     return result
@@ -42,12 +42,12 @@ def attach(app,data):
     def save_brand(body:dict):
         try:
             name=str(body.get('name','')).strip()
-            if not 1<=len(name)<=60:raise ValueError('Use a profile name of 1–60 characters.')
+            if not 1<=len(name)<=60:raise ValueError('1–60 karakterlik bir profil adı kullan.')
             config=appearance(body.get('settings',{}))
-            if not config:raise ValueError('Choose at least one custom caption setting.')
+            if not config:raise ValueError('En az bir özel altyazı ayarı seç.')
             with lock:
                 profiles=read()
-                if name not in profiles and len(profiles)>=50:raise ValueError('At most 50 profiles can be saved.')
+                if name not in profiles and len(profiles)>=50:raise ValueError('En fazla 50 profil kaydedilebilir.')
                 profiles[name]=config;path.parent.mkdir(parents=True,exist_ok=True)
                 temp=path.with_suffix('.tmp');temp.write_text(json.dumps(profiles,ensure_ascii=False,indent=2),encoding='utf-8');temp.replace(path)
             return {'name':name,'settings':config}

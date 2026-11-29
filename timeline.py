@@ -45,7 +45,7 @@ def assemble(data, rows, output, probe, update, music=None):
                 metadata[media] = probe(media)
         start, end = float(row["start"]), float(row["end"])
         if not 0 <= start < end <= metadata[path]["duration"] + .05 or end-start < .08:
-            raise ValueError("A cut falls outside its source or is shorter than 0.08 seconds.")
+            raise ValueError('Kesim kaynağının dışına düşüyor veya 0,08 saniyeden kısa.')
         center = float(row.get("center", .5))
         zoom = float(row.get("zoom", 1))
         if not 0 <= center <= 1 or not 1 <= zoom <= 2:

@@ -4,7 +4,7 @@
   async function api(path, body) {
     const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.detail || 'Request failed');
+    if (!r.ok) throw new Error(j.detail || 'İstek başarısız oldu');
     return j;
   }
   const gb = b => b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.max(0, Math.round(b / 1048576)) + ' MB';
@@ -17,12 +17,12 @@
     const tools = document.createElement('div');
     tools.id = 'lib-tools';
     tools.className = 'lib-tools';
-    tools.innerHTML = '<button type="button" class="mini-btn" id="lib-select">☑ Select clips</button>' +
+    tools.innerHTML = '<button type="button" class="mini-btn" id="lib-select">☑ Klip seç</button>' +
       '<span id="lib-selecting" hidden class="lib-tools">' +
-      '<button type="button" class="mini-btn" id="lib-all">Select all</button><button type="button" class="mini-btn" id="lib-none">Select none</button>' +
-      '<label><input type="checkbox" id="lib-sources"> Also delete the source videos</label>' +
-      '<button type="button" class="mini-btn warn" id="lib-delete" disabled>Delete selected</button>' +
-      '<button type="button" class="mini-btn" id="lib-done">Done</button><span class="count" id="lib-count"></span></span>' +
+      '<button type="button" class="mini-btn" id="lib-all">Tümünü seç</button><button type="button" class="mini-btn" id="lib-none">Seçimi temizle</button>' +
+      '<label><input type="checkbox" id="lib-sources"> Kaynak videoları da sil</label>' +
+      '<button type="button" class="mini-btn warn" id="lib-delete" disabled>Seçilenleri sil</button>' +
+      '<button type="button" class="mini-btn" id="lib-done">Bitti</button><span class="count" id="lib-count"></span></span>' +
       '<span class="count" id="lib-msg" role="status"></span>';
     heading.after(tools);
 
@@ -32,8 +32,8 @@
     function refreshCount() {
       const n = picked().length;
       $('lib-delete').disabled = !n;
-      $('lib-delete').textContent = n ? 'Delete ' + n + ' selected' : 'Delete selected';
-      $('lib-count').textContent = selecting ? n + ' of ' + cards().length + ' selected' : '';
+      $('lib-delete').textContent = n ? n + ' seçileni sil' : 'Seçilenleri sil';
+      $('lib-count').textContent = selecting ? n + ' / ' + cards().length + ' seçildi' : '';
     }
     function setSelecting(on) {
       selecting = on;
@@ -61,7 +61,7 @@
         const box = document.createElement('input');
         box.type = 'checkbox';
         box.className = 'pick';
-        box.setAttribute('aria-label', 'Select this clip');
+        box.setAttribute('aria-label', 'Bu klibi seç');
         box.onchange = () => toggle(card, box.checked);
         card.prepend(box);
         const links = card.querySelector('.card-links');
@@ -69,9 +69,9 @@
           const trash = document.createElement('button');
           trash.type = 'button';
           trash.className = 'trash';
-          trash.title = 'Delete this clip';
+          trash.title = 'Bu klibi sil';
           trash.textContent = '🗑';
-          trash.onclick = () => remove([id], card.querySelector('h3') ? card.querySelector('h3').textContent : 'this clip');
+          trash.onclick = () => remove([id], card.querySelector('h3') ? card.querySelector('h3').textContent : 'bu klip');
           links.append(trash);
         }
         card.addEventListener('click', e => { if (selecting && !e.target.closest('a,button,video')) toggle(card); });
@@ -79,11 +79,11 @@
     }
     async function remove(ids, label) {
       const withSources = $('lib-sources') && $('lib-sources').checked;
-      const what = ids.length === 1 ? '"' + String(label).slice(0, 50) + '"' : ids.length + ' clips';
-      if (!confirm('Permanently delete ' + what + (withSources ? ' and their source videos' : '') + '? This cannot be undone. Download anything you want to keep first.')) return;
+      const what = ids.length === 1 ? '"' + String(label).slice(0, 50) + '"' : ids.length + ' klip';
+      if (!confirm('Kalıcı olarak ' + what + (withSources ? ' ve kaynak videoları' : '') + ' silinsin mi? Bu işlem geri alınamaz. Saklamak istediklerini önce indir.')) return;
       try {
         const r = await api('/library/delete', { ids, with_sources: !!withSources, confirm: true });
-        $('lib-msg').textContent = 'Deleted ' + r.deleted + ' clip(s), freed ' + gb(r.freed) + '.';
+        $('lib-msg').textContent = 'Silindi: ' + r.deleted + ' klip, boşaltıldı: ' + gb(r.freed) + '.';
         if (typeof refreshLibrary === 'function') await refreshLibrary();
         if (window.__storageLine) window.__storageLine();
         setTimeout(() => { $('lib-msg').textContent = ''; }, 8000);

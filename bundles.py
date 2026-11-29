@@ -13,13 +13,13 @@ from reedit import latest_file, read_record
 def build_bundle(data, files, folder):
     data=Path(data);folder=Path(folder);folder.mkdir(parents=True,exist_ok=True)
     files=list(dict.fromkeys(latest_file(data,file) for file in files))
-    if not files or len(files)>100:raise HTTPException(400,'Choose 1 to 100 finished clips.')
+    if not files or len(files)>100:raise HTTPException(400,'1 ile 100 arasında bitmiş klip seç.')
     records=[(file,read_record(data,file)) for file in files]
     if any(not (data/(file+'.mp4')).exists() for file,_ in records):
-        raise HTTPException(409,'A selected video is missing. Nothing was reprocessed.')
+        raise HTTPException(409,'Seçilen video eksik. Hiçbir şey yeniden işlenmedi.')
     required=sum((data/(file+'.mp4')).stat().st_size for file,_ in records)
     if shutil.disk_usage(folder).free<required+256*1024**2:
-        raise HTTPException(507,'Not enough free storage to prepare this download.')
+        raise HTTPException(507,'Bu indirmeyi hazırlamak için yeterli boş alan yok.')
     token=uuid.uuid4().hex;path=folder/(token+'.zip');manifest=[];copy=[]
     try:
         # MP4 is already compressed: STORE avoids wasteful recompression and CPU load.
@@ -42,7 +42,7 @@ def build_bundle(data, files, folder):
                       'saved_source_range':{'start':settings.get('start'),'end':settings.get('end')},
                       'layout':settings.get('layout'),'caption_style':settings.get('caption_style')}
                 manifest.append(item)
-                copy.append(f"{index:02d}. {title}\nHook: {item['hook']}\nPost caption: {item['post_caption']}\n")
+                copy.append(f"{index:02d}. {title}\nKanca: {item['hook']}\nGönderi metni: {item['post_caption']}\n")
             archive.writestr('clips.json',json.dumps({'app':'NeonClipping','clips':manifest},ensure_ascii=False,indent=2))
             archive.writestr('clips.txt','\n'.join(copy))
     except Exception:
@@ -58,12 +58,12 @@ def attach(app,data):
             anchor=latest_file(data,str(body.get('file','')));record=read_record(data,anchor)
             files=app.reedit_video_files(anchor,record) if body.get('scope')=='video' else [anchor]
         if not isinstance(files,list) or any(not isinstance(file,str) for file in files):
-            raise HTTPException(400,'Choose saved clips to download.')
+            raise HTTPException(400,'İndirmek için kayıtlı klipleri seç.')
         return build_bundle(data,files,folder)
 
     @app.get('/bundles/{token}')
     def download(token:str):
         if not re.fullmatch('[a-f0-9]{32}',token):raise HTTPException(404)
         path=folder/(token+'.zip')
-        if not path.exists():raise HTTPException(404,'Download unavailable. Prepare the bundle again.')
+        if not path.exists():raise HTTPException(404,'İndirme yok. Paketi tekrar hazırla.')
         return FileResponse(path,media_type='application/zip',filename='NeonClipping-clips.zip')

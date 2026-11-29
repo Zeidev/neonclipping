@@ -39,7 +39,7 @@ def sample_frames(path, n=FRAMES):
     """n BGR frames (n, BH, BW, 3) from evenly spread moments of the video."""
     dur = _duration(path)
     if dur <= 0:
-        raise ValueError('Could not read the video.')
+        raise ValueError('Video okunamadı.')
     lo, hi = dur * .06, dur * .94
     times = [lo + (hi - lo) * i / max(1, n - 1) for i in range(n)] if dur > 8 else [dur * (i + .5) / n for i in range(n)]
     frames = []
@@ -53,7 +53,7 @@ def sample_frames(path, n=FRAMES):
                 if img is not None and img.shape[:2] == (BH, BW):
                     frames.append(img)
     if len(frames) < 6:
-        raise ValueError('Not enough frames could be read from this video.')
+        raise ValueError('Bu videodan yeterli kare okunamadı.')
     return np.stack(frames)
 
 
@@ -191,7 +191,7 @@ class Faces:
     """YuNet wrapper: faces(image) -> [(x, y, w, h, score)]."""
     def __init__(self):
         if not MODEL.exists():
-            raise FileNotFoundError(f'Face model missing: {MODEL}')
+            raise FileNotFoundError(f'Yüz modeli eksik: {MODEL}')
         self.det = cv2.FaceDetectorYN.create(str(MODEL), '', (320, 320), 0.6, 0.3, 500)
 
     def find(self, img):
@@ -283,13 +283,13 @@ def detect_from_frames(frames):
         return {'found': True, 'method': 'face-only', 'confidence': round(min(.85, rate * .8), 2), 'cam': {'x': round(x, 4), 'y': round(y, 4), 'w': round(w, 4), 'h': round(h, 4)},
                 'face_rate': round(rate, 2), 'game_motion': round(game_motion, 1)}
     return {'found': False, 'confidence': 0.0, 'game_motion': round(game_motion, 1),
-            'reason': 'no rectangle with a steady border holds a face, and no face sits in the same corner spot in most frames'}
+            'reason': 'sabit kenarlı hiçbir dikdörtgen bir yüz içermiyor ve çoğu karede aynı köşe noktasında duran bir yüz yok'}
 
 
 def detect(path):
     """Detect the facecam in a video file. When found the dict also carries a 'game' box (the whole frame)."""
     if cv2 is None:
-        return {'found': False, 'reason': 'OpenCV is not installed (pip install opencv-python-headless)', 'confidence': 0.0}
+        return {'found': False, 'reason': 'OpenCV kurulu değil (pip install opencv-python-headless)', 'confidence': 0.0}
     res = detect_from_frames(sample_frames(path))
     if res['found']:
         c = res['cam']
@@ -307,8 +307,8 @@ def attach(app, data):
         sid = str(b.get('id', ''))
         p = Path(data) / (sid + '.mp4')
         if not sid.isalnum() or not p.exists():
-            raise HTTPException(400, 'Add a video first (wait for the download to finish).')
+            raise HTTPException(400, 'Önce bir video ekle (indirmenin bitmesini bekle).')
         try:
             return detect(p)
         except (ValueError, FileNotFoundError, subprocess.TimeoutExpired, OSError) as e:
-            raise HTTPException(400, 'Could not look for a facecam: ' + str(e)[:150])
+            raise HTTPException(400, 'Yüz kamerası aranamadı: ' + str(e)[:150])

@@ -60,21 +60,21 @@
     if(player.currentTime>=monitored.end-.05)player.currentTime=monitored.start;
     try{player.playbackRate=monitored.speed??1;overlay.playbackRate=player.playbackRate;await player.play();if(monitored.broll){overlay.loop=true;if(overlay.duration)overlay.currentTime=(player.currentTime-monitored.start)%overlay.duration;await overlay.play();}}
     catch(e){note(e.message);}};
-  el('split').onclick=()=>{const r=rows[selected],at=player.currentTime;if(!r||at-r.start<.08||r.end-at<.08)return note('Move the playhead inside the segment.');
+  el('split').onclick=()=>{const r=rows[selected],at=player.currentTime;if(!r||at-r.start<.08||r.end-at<.08)return note('Oynatma imlecini segmentin içine taşı.');
     replace([...rows.slice(0,selected),{...r,end:at},{...r,start:at},...rows.slice(selected+1)],selected);};
   new ResizeObserver(()=>{if(monitored){position(player,monitored);position(overlay,monitored);}}).observe(el('monitor'));
   el('search').onclick=async()=>{try{const results=await request('/studio/stock?q='+encodeURIComponent(el('stock-query').value));const host=el('stock');host.replaceChildren();
     for(const stock of results){const line=document.createElement('div'),link=document.createElement('a');link.href=stock.page;link.target='_blank';link.rel='noopener noreferrer';
-      link.textContent='View on Pexels · '+stock.author+' · '+stock.duration+'s';line.append(link,button('Import footage',async()=>{
-        const r=await request('/studio/stock/'+stock.id,{});imported.set(r.id,'Pexels · '+r.credit);await sources();el('source').value=r.id;note('B-roll ready. Apply it to a segment.');}));
+      link.textContent='Pexels\'ta gör · '+stock.author+' · '+stock.duration+'s';line.append(link,button('Görüntüyü içe aktar',async()=>{
+        const r=await request('/studio/stock/'+stock.id,{});imported.set(r.id,'Pexels · '+r.credit);await sources();el('source').value=r.id;note('B-roll hazır. Bir segmente uygula.');}));
       host.append(line);}
-    if(!results.length)note('No matching footage.');
+    if(!results.length)note('Eşleşen görüntü yok.');
   }catch(e){note(e.message);}};
   el('file').onchange=async()=>{const file=el('file').files[0];if(!file)return;
-    try{const form=new FormData();form.append('file',file);note('Importing local file…');
+    try{const form=new FormData();form.append('file',file);note('Yerel dosya içe aktarılıyor…');
       const response=await fetch('/upload',{method:'POST',body:form});const info=await response.json();
-      if(!response.ok)throw Error(info.detail||'Import failed.');
-      imported.set(info.id,file.name);await sources();el('source').value=info.id;note('Source ready.');
+      if(!response.ok)throw Error(info.detail||'İçe aktarma başarısız oldu.');
+      imported.set(info.id,file.name);await sources();el('source').value=info.id;note('Kaynak hazır.');
     }catch(e){note(e.message);}finally{el('file').value='';}};
   function draw() {
     const host = el('cuts'); host.replaceChildren();
@@ -82,29 +82,29 @@
       const line = document.createElement('div'); line.className = 'controls';
       const pick = button((selected===i?'● ':'○ ') + (i+1) + '. ' + (r.label || r.id.slice(0,8)), () => { selected=i; draw(); });
       pick.setAttribute('aria-pressed', String(selected===i)); line.append(pick);
-      line.append(field('In (s)',r.start,v=>patch(i,{start:v})),field('Out (s)',r.end,v=>patch(i,{end:v})),
-                  field('Centre (0–1)',r.center??.5,v=>patch(i,{center:v})),field('Zoom (1–2)',r.zoom??1,v=>patch(i,{zoom:v})),field('Speed',r.speed??1,v=>patch(i,{speed:v})),field('Freeze at end (s)',r.freeze??0,v=>patch(i,{freeze:v})));
-      line.append(button('Split at midpoint',()=>{ const mid=(r.start+r.end)/2;
-        if(mid-r.start<.08) throw Error('Segment is too short to split.');
+      line.append(field('Başlangıç (s)',r.start,v=>patch(i,{start:v})),field('Bitiş (s)',r.end,v=>patch(i,{end:v})),
+                  field('Merkez (0–1)',r.center??.5,v=>patch(i,{center:v})),field('Yakınlaştırma (1–2)',r.zoom??1,v=>patch(i,{zoom:v})),field('Hız',r.speed??1,v=>patch(i,{speed:v})),field('Sonda dondur (s)',r.freeze??0,v=>patch(i,{freeze:v})));
+      line.append(button('Ortadan böl',()=>{ const mid=(r.start+r.end)/2;
+        if(mid-r.start<.08) throw Error('Segment bölmek için çok kısa.');
         replace([...rows.slice(0,i),{...r,end:mid},{...r,start:mid},...rows.slice(i+1)],i); }),
-        button('Move up',()=>{if(i){const next=rows.slice(); [next[i],next[i-1]]=[next[i-1],next[i]]; replace(next,i-1);}}),
-        button(r.cue?'Remove sound cue':'Add sound cue',()=>patch(i,{cue:!r.cue})),
-        button(r.broll?'Remove B-roll':'Use selected source as B-roll',()=>{
-          const value=el('source').value;if(!r.broll&&(!value||value===r.id))throw Error('Select another source for the B-roll.');
-          patch(i,{broll:r.broll?null:value});}),button('Remove',()=>replace(rows.filter((_,n)=>n!==i),i)));
+        button('Yukarı taşı',()=>{if(i){const next=rows.slice(); [next[i],next[i-1]]=[next[i-1],next[i]]; replace(next,i-1);}}),
+        button(r.cue?'Ses ipucunu kaldır':'Ses ipucu ekle',()=>patch(i,{cue:!r.cue})),
+        button(r.broll?'B-roll\'u kaldır':'Seçili kaynağı B-roll olarak kullan',()=>{
+          const value=el('source').value;if(!r.broll&&(!value||value===r.id))throw Error('B-roll için başka bir kaynak seç.');
+          patch(i,{broll:r.broll?null:value});}),button('Kaldır',()=>replace(rows.filter((_,n)=>n!==i),i)));
       host.append(line);
     });
     preview(); el('undo').disabled=!undo.length; el('redo').disabled=!redo.length;
   }
   async function sources(){
     const list=await request('/library'); const picker=el('source'); const current=picker.value; picker.replaceChildren();
-    if(typeof id==='string' && id) picker.add(new Option('Current source video',id));
+    if(typeof id==='string' && id) picker.add(new Option('Mevcut kaynak video',id));
     for(const [key,label] of imported) picker.add(new Option(label,key));
     for(const row of list) if(!Array.from(picker.options).some(o=>o.value===row.id)) picker.add(new Option(row.title,row.id));
     if(Array.from(picker.options).some(o=>o.value===current))picker.value=current;
   }
   el('add').onclick=async()=>{try{
-    const opt=el('source').selectedOptions[0];if(!opt)throw Error('Upload a source or generate a clip first.');
+    const opt=el('source').selectedOptions[0];if(!opt)throw Error('Önce bir kaynak yükle veya bir klip oluştur.');
     const info=await request('/studio/source/'+opt.value);
     replace([...rows,{id:opt.value,start:0,end:info.duration,label:opt.textContent}],rows.length);
   }catch(e){note(e.message);}};
@@ -112,41 +112,41 @@
   el('redo').onclick=()=>{if(redo.length){undo.push(rows);rows=redo.pop();save();}};
   el('refresh').onclick=()=>sources().catch(e=>note(e.message));
   document.getElementById('timeline-studio').ontoggle=e=>{if(e.target.open)sources().catch(err=>note(err.message));};
-  el('transcript').onclick=async()=>{const r=rows[selected];if(!r)return note('Select a segment first.');
+  el('transcript').onclick=async()=>{const r=rows[selected];if(!r)return note('Önce bir segment seç.');
     el('transcript').disabled=true;
     try{const info=await request('/transcripts/load',{id:r.id,language:document.getElementById('language').value.replace(/^auto$/,'')});
       if(info.job){for(;;){const status=await request('/status/'+info.job);note(status.message||status.status);
         if(status.status==='error')throw Error(status.error);if(status.status==='done')break;await sleep(1000);}}
-      note('Transcript ready.');
+      note('Metin dökümü hazır.');
     }catch(e){note(e.message);}finally{el('transcript').disabled=false;}};
   el('plan').onclick=async()=>{const r=rows[selected], index=selected, before=revision;
-    if(!r)return note('Select a segment first.');el('plan').disabled=true;
-    try{note('Planning cuts…');const result=await request('/studio/plan',{...r,mode:el('mode').value,broll_source:el('source').value!==r.id?el('source').value:null,prompt:el('prompt').value,language:document.getElementById('language').value.replace(/^auto$/,'')});
-      if(revision!==before)throw Error('Draft changed while planning. Run the plan again.');
-      if(!result.segments.length)throw Error('No matching cuts. Your draft is preserved.');
-      replace([...rows.slice(0,index),...result.segments.map(s=>({...r,...s})),...rows.slice(index+1)],index);note('Review the cuts or undo the plan.');
+    if(!r)return note('Önce bir segment seç.');el('plan').disabled=true;
+    try{note('Kesimler planlanıyor…');const result=await request('/studio/plan',{...r,mode:el('mode').value,broll_source:el('source').value!==r.id?el('source').value:null,prompt:el('prompt').value,language:document.getElementById('language').value.replace(/^auto$/,'')});
+      if(revision!==before)throw Error('Planlama sırasında taslak değişti. Planı yeniden çalıştır.');
+      if(!result.segments.length)throw Error('Eşleşen kesim yok. Taslağın korundu.');
+      replace([...rows.slice(0,index),...result.segments.map(s=>({...r,...s})),...rows.slice(index+1)],index);note('Kesimleri gözden geçir veya planı geri al.');
     }catch(e){note(e.message);}finally{el('plan').disabled=false;}};
   async function render(parts){
-    if(!rows.length)return note('Add a segment first.');
+    if(!rows.length)return note('Önce bir segment ekle.');
     const batches=parts?rows.map(r=>[r]):[rows]; const title=el('title').value;
     el('parts').disabled=el('export').disabled=true;
     try{const host=el('results');host.replaceChildren();
       for(const [i,segments] of batches.entries()){
-        const name=parts?title+' · Part '+(i+1):title;
+        const name=parts?title+' · Bölüm '+(i+1):title;
         const {job}=await request('/studio/render',{title:name,segments,music});
         for(;;){const result=await request('/status/'+job);note(result.stage||result.status);
           if(result.status==='error')throw Error(result.error);
           if(result.status==='done')break; await sleep(700);}
         const video=document.createElement('video');video.controls=true;video.preload='metadata';video.style.maxHeight='360px';video.src='/media/'+job;
-        const a=document.createElement('a');a.href=video.src;a.download=job+'.mp4';a.textContent='Download '+name;host.append(video,a);
-      }note('Export ready.');await refreshLibrary();
+        const a=document.createElement('a');a.href=video.src;a.download=job+'.mp4';a.textContent=name+' indir';host.append(video,a);
+      }note('Dışa aktarma hazır.');await refreshLibrary();
     }catch(e){note(e.message);}finally{el('export').disabled=el('parts').disabled=false;}
   }
   el('music').onchange=async()=>{const file=el('music').files[0];if(!file)return;
     try{const form=new FormData();form.append('file',file);const response=await fetch('/upload-asset?kind=audio',{method:'POST',body:form});const asset=await response.json();
-      if(!response.ok)throw Error(asset.detail||'Could not import music.');music=asset.id;note('Music ready: '+file.name);
+      if(!response.ok)throw Error(asset.detail||'Müzik içe aktarılamadı.');music=asset.id;note('Müzik hazır: '+file.name);
     }catch(e){music=null;note(e.message);}};
-  el('clear-music').onclick=()=>{music=null;el('music').value='';note('Music bed removed.');};
+  el('clear-music').onclick=()=>{music=null;el('music').value='';note('Müzik yatağı kaldırıldı.');};
   el('export').onclick=()=>render(false);el('parts').onclick=()=>render(true);draw();
 })();
 
@@ -158,24 +158,24 @@
     const host=get('history');host.replaceChildren();
     const rows=await request('/social/posts');
     const today=new Date().toDateString(),todayAt=t=>t&&new Date(t*1000).toDateString()===today;
-    get('summary').textContent=rows.filter(row=>row.status==='submitted'&&todayAt(row.submitted_at)).length+' submitted today · '+
-      rows.filter(row=>['queued','running'].includes(row.status)&&todayAt(row.scheduled_at)).length+' queued today';
+    get('summary').textContent=rows.filter(row=>row.status==='submitted'&&todayAt(row.submitted_at)).length+' bugün gönderildi · '+
+      rows.filter(row=>['queued','running'].includes(row.status)&&todayAt(row.scheduled_at)).length+' bugün kuyruğa alındı';
     for(const row of rows){
       const line=document.createElement('p');line.textContent=row.platform+' · '+row.title+' · '+row.status+(row.error?' · '+row.error:'');
       if(['draft','retryable'].includes(row.status)){
         const review=document.createElement('small');review.textContent=' · '+row.name+' · '+row.privacy;
         if(row.when)review.textContent+=' · '+new Date(row.when*1000).toLocaleString();
-        const approve=document.createElement('button');approve.textContent=row.status==='retryable'?'Retry and queue':'Approve and queue';
+        const approve=document.createElement('button');approve.textContent=row.status==='retryable'?'Yeniden dene ve kuyruğa al':'Onayla ve kuyruğa al';
         approve.onclick=async()=>{approve.disabled=true;try{
           const result=await request('/social/posts/'+row.id+'/approve',{});
-          note('Approved for '+new Date(result.scheduled_at*1000).toLocaleString()+'.');await history();
+          note(new Date(result.scheduled_at*1000).toLocaleString()+' için onaylandı.');await history();
         }catch(e){note(e.message);approve.disabled=false;}};
         line.append(review,approve);
       }
-      if(row.status==='queued' && row.job){const cancel=document.createElement('button');cancel.textContent='Cancel scheduled post';
+      if(row.status==='queued' && row.job){const cancel=document.createElement('button');cancel.textContent='Planlanan gönderiyi iptal et';
         cancel.onclick=async()=>{try{await request('/queue/'+row.job+'/cancel',{});await history();}catch(e){note(e.message);}};line.append(cancel);}
       if(row.external){const metrics=document.createElement('span');const show=v=>{metrics.textContent=Object.entries(v).map(([k,n])=>' · '+k+' '+n).join('');};
-        show(row.metrics);const b=document.createElement('button');b.textContent='Refresh metrics';
+        show(row.metrics);const b=document.createElement('button');b.textContent='Metrikleri yenile';
         b.onclick=async()=>{try{show(await request('/social/posts/'+row.id+'/metrics',{}));}catch(e){note(e.message);}};line.append(b,metrics);}
       host.append(line);
     }
@@ -186,17 +186,17 @@
   get('platform').onchange=()=>{account=null;get('name').textContent='';get('privacy').replaceChildren();get('send').disabled=true;
     get('ig').hidden=get('platform').value!=='instagram';get('tt').hidden=get('platform').value!=='tiktok';};
   get('connect').onclick=async()=>{try{const r=await request('/social/connect/'+get('platform').value,{});
-    const a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Continue on the platform';
+    const a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Platformda devam et';
     get('note').replaceChildren(a);}catch(e){note(e.message);}};
   get('finish').onclick=async()=>{const redirect=get('callback').value;get('callback').value='';
-    try{await request('/social/authorize',{redirect});note('Account connected. Check the account before posting.');}catch(e){note(e.message);}};
-  get('disconnect').onclick=async()=>{try{await request('/social/disconnect/'+get('platform').value,{});get('platform').onchange();note('Saved local connection cleared. Environment-supplied tokens are managed outside the app.');}
+    try{await request('/social/authorize',{redirect});note('Hesap bağlandı. Paylaşmadan önce hesabı kontrol et.');}catch(e){note(e.message);}};
+  get('disconnect').onclick=async()=>{try{await request('/social/disconnect/'+get('platform').value,{});get('platform').onchange();note('Kaydedilmiş yerel bağlantı temizlendi. Ortamdan sağlanan jetonlar uygulama dışında yönetilir.');}
     catch(e){note(e.message);}};
   get('account').onclick=async()=>{get('platform').onchange();const p=get('platform').value;
     try{const found=await request('/social/account/'+p);if(get('platform').value!==p)return;account=found;
-      get('name').textContent=account.name+' ('+account.id+')';get('privacy').add(new Option('Choose visibility',''));
+      get('name').textContent=account.name+' ('+account.id+')';get('privacy').add(new Option('Görünürlük seç',''));
       for(const choice of account.privacy)get('privacy').add(new Option(choice,choice));
-      get('send').disabled=false;note('Review the selected clip, destination and visibility.');
+      get('send').disabled=false;note('Seçili klibi, hedefi ve görünürlüğü gözden geçir.');
     }catch(e){note(e.message);}};
   get('send').onclick=async()=>{if(!account)return;get('send').disabled=true;
     try{const date=get('when').value;const payload={account:account.id,platform:get('platform').value,privacy:get('privacy').value,
@@ -205,6 +205,6 @@
       gap_minutes:Number(get('gap').value)||0,daily_cap:Number(get('cap').value)||0,offset_minutes:-new Date().getTimezoneOffset()};
       const signature=JSON.stringify(payload);
       if(!pending || pending.signature!==signature)pending={signature,id:crypto.randomUUID()};
-      await request('/social/posts',{...payload,request_id:pending.id});pending=null;note('Draft saved. Approve it below to queue publishing.');await history();
+      await request('/social/posts',{...payload,request_id:pending.id});pending=null;note('Taslak kaydedildi. Yayına almak için aşağıdan onayla.');await history();
     }catch(e){note(e.message);}finally{get('send').disabled=!account;}};
 })();

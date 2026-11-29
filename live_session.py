@@ -35,12 +35,12 @@ def parse_target(text):
     if 'youtu' in t:
         m = re.search(r'(?:v=|/live/|youtu\.be/)([A-Za-z0-9_-]{11})', t)
         if not m:
-            raise ValueError('Paste a YouTube Live link that contains the video id.')
+            raise ValueError('Video kimliğini içeren bir YouTube Live linki yapıştır.')
         return 'youtube', m.group(1), t if t.startswith('http') else 'https://' + t
     m = re.search(r'twitch\.tv/([A-Za-z0-9_]{3,25})', t)
     channel = (m.group(1) if m else t.lstrip('#@')).lower()
     if not re.fullmatch(r'[a-z0-9_]{3,25}', channel):
-        raise ValueError('Paste a Twitch channel link (twitch.tv/name) or a YouTube Live link.')
+        raise ValueError('Bir Twitch kanal linki (twitch.tv/name) ya da bir YouTube Live linki yapıştır.')
     return 'twitch', channel, f'https://twitch.tv/{channel}'
 
 
@@ -54,7 +54,7 @@ def is_spike(count, history):
 
 def clip_interval(value):
     if type(value) is not int or value not in INTERVALS:
-        raise ValueError('Choose chat spikes, or a clip every 2, 5, 10 or 15 minutes.')
+        raise ValueError('Sohbet patlamalarını seç, ya da 2, 5, 10 veya 15 dakikada bir klip.')
     return value
 
 
@@ -84,7 +84,7 @@ def hype_percent(msgs30, baseline_bucket, history_buckets=30):
 
 
 def hype_label(h):
-    return 'quiet' if h < 25 else 'building momentum' if h < 50 else 'hot' if h < 80 else 'peak viral hype'
+    return 'sakin' if h < 25 else 'ivme kazanıyor' if h < 50 else 'hareketli' if h < 80 else 'zirve viral heyecan'
 
 
 class LiveSession:
@@ -106,8 +106,8 @@ class LiveSession:
         self.t0 = None
         self.proc = None
         self.lock = threading.Lock()
-        self.state = {'id': self.id, 'status': 'starting', 'stage': 'Starting the recorder', 'platform': self.kind, 'target': self.ref,
-                      'clips': [], 'chat_now': 0, 'chat_unique': 0, 'hist_n': 0, 'msgs30': 0, 'hype': 0, 'hype_label': 'quiet', 'title': '', 'baseline': 0.0, 'spikes': 0, 'elapsed': 0, 'chat': 'connecting', 'pending': 0, 'error': None}
+        self.state = {'id': self.id, 'status': 'starting', 'stage': 'Kayıt başlatılıyor', 'platform': self.kind, 'target': self.ref,
+                      'clips': [], 'chat_now': 0, 'chat_unique': 0, 'hist_n': 0, 'msgs30': 0, 'hype': 0, 'hype_label': 'sakin', 'title': '', 'baseline': 0.0, 'spikes': 0, 'elapsed': 0, 'chat': 'bağlanıyor', 'pending': 0, 'error': None}
 
     # ---- helpers
     def _set(self, **kw):
@@ -149,14 +149,14 @@ class LiveSession:
                             prefix, _, text = ln[1:].partition(' :')
                             self._note_chat(prefix.partition('!')[0], text)
             except Exception as e:
-                self._set(chat='reconnecting (' + type(e).__name__ + ')')
+                self._set(chat='yeniden bağlanıyor (' + type(e).__name__ + ')')
                 time.sleep(3)
 
     def _youtube_chat(self):
         try:
             import pytchat
         except ImportError:
-            self._set(chat='pytchat is not installed (pip install pytchat)')
+            self._set(chat='pytchat kurulu değil (pip install pytchat)')
             return
         while not self.stop_ev.is_set():
             try:
@@ -169,7 +169,7 @@ class LiveSession:
                                         str(getattr(item, 'message', '') or ''))
                     time.sleep(0.5)
             except Exception as e:
-                self._set(chat='reconnecting (' + type(e).__name__ + ': ' + str(e)[:80] + ')')
+                self._set(chat='yeniden bağlanıyor (' + type(e).__name__ + ': ' + str(e)[:80] + ')')
                 time.sleep(3)
 
     # ---- clips
@@ -188,16 +188,16 @@ class LiveSession:
                     self.state['clips'].append(clip)
         except Exception as e:                     # one failed clip must not stop the session
             with self.lock:
-                self.state['clips'].append({'error': str(e)[-200:], 'title': 'Clip failed', 'why': why})
+                self.state['clips'].append({'error': str(e)[-200:], 'title': 'Klip başarısız', 'why': why})
         finally:
             with self.lock:
                 self.state['pending'] = max(0, self.state['pending'] - 1)
 
     def clip_now(self, seconds=30):
         if not self.t0:
-            raise RuntimeError('Recording has not started yet.')
+            raise RuntimeError('Kayıt henüz başlamadı.')
         duration = min(seconds, self.now())
-        self._schedule_cut(self.now() - duration, duration, 'You pressed Clip now', None)
+        self._schedule_cut(self.now() - duration, duration, 'Şimdi kes düğmesine bastın', None)
 
     def _fetch_title(self):
         """Stream title (Twitch via Streamlink metadata, YouTube via yt-dlp) for the optional 'hook from the stream title'."""
@@ -218,7 +218,7 @@ class LiveSession:
         self.stop_ev.set()
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
-        self._set(status='stopped', stage='Stopped. Clips already made stay in My clips.')
+        self._set(status='stopped', stage='Durduruldu. Önce yapılan klipler Kliplerim bölümünde kalır.')
 
     # ---- main loop
     def start(self):
@@ -233,15 +233,15 @@ class LiveSession:
             while self.t0 is None:
                 if self.proc.poll() is not None:
                     tail = (self.dir / 'streamlink.log').read_text(errors='ignore')[-300:] if (self.dir / 'streamlink.log').exists() else ''
-                    raise RuntimeError('The stream is offline or could not be opened. ' + tail.strip().replace('\n', ' '))
+                    raise RuntimeError('Yayın çevrimdışı ya da açılamadı. ' + tail.strip().replace('\n', ' '))
                 if self.rec.exists() and self.rec.stat().st_size > 0:
                     self.t0 = time.time()
                 elif time.time() > deadline:
-                    raise RuntimeError('Timed out waiting for the stream. Is it live?')
+                    raise RuntimeError('Yayın beklenirken zaman aşımı. Canlı mı?')
                 time.sleep(0.5)
             threading.Thread(target=self._twitch_chat if self.kind == 'twitch' else self._youtube_chat, daemon=True).start()
             threading.Thread(target=self._fetch_title, daemon=True).start()
-            self._set(status='recording', stage='Recording and watching chat')
+            self._set(status='recording', stage='Kaydediliyor ve sohbet izleniyor')
             last_clip, seen = -1e9, None
             cadence = self.clip_every * 60
             next_clip = cadence
@@ -249,11 +249,11 @@ class LiveSession:
                 time.sleep(1)
                 done_bucket = int(time.time() // BUCKET) - 1
                 if self.auto and self.max_seconds and self.now() > self.max_seconds:
-                    self._set(stage='Reached the length limit; a new session starts if the stream is still live')
+                    self._set(stage='Süre sınırına ulaşıldı; yayın hâlâ canlıysa yeni bir oturum başlar')
                     self.proc.terminate()
                     break
                 if self.auto and shutil.disk_usage(self.dir).free < MIN_FREE_GB * 1024 ** 3:
-                    self._set(status='error', error='Stopped: less than %d GB free on the disk.' % MIN_FREE_GB, stage='Disk almost full')
+                    self._set(status='error', error='Durduruldu: diskteki boş yer %d GB eşiğinin altında.' % MIN_FREE_GB, stage='Disk neredeyse dolu')
                     self.proc.terminate()
                     break
                 cur = int(time.time() // BUCKET)
@@ -269,7 +269,7 @@ class LiveSession:
                     if elapsed - last_clip > COOLDOWN and not self.state['pending']:
                         last_clip = elapsed
                         duration = self.before + self.after
-                        self._schedule_cut(elapsed - duration - 4, duration, f'Automatic clip every {self.clip_every} min', None)
+                        self._schedule_cut(elapsed - duration - 4, duration, f'Her {self.clip_every} dakikada otomatik klip', None)
                 if done_bucket == seen:
                     continue
                 seen = done_bucket
@@ -295,16 +295,16 @@ class LiveSession:
                     last_clip = at
                     feature = min(1.0, c / (max(mu, 1.0) * 6.0))
                     self._set(spikes=self.state['spikes'] + 1)
-                    why = f'Chat spike: {c} msgs/10s vs {mu:.0f} normal'
+                    why = f'Sohbet patlaması: 10 sn içinde {c} mesaj, normal {mu:.0f}'
                     if people:
-                        why += f' · {people} chatters'
+                        why += f' · {people} kişi'
                     if reaction:
                         why += f' · {reaction}'
                     self._schedule_cut(at - self.before, self.before + self.after, why, feature, self.after + 4)
             if not self.stop_ev.is_set() and self.state['status'] != 'error':
-                self._set(status='ended', stage=self.state['stage'] if self.auto and self.max_seconds and self.now() > self.max_seconds else 'The stream ended.')
+                self._set(status='ended', stage=self.state['stage'] if self.auto and self.max_seconds and self.now() > self.max_seconds else 'Yayın bitti.')
         except Exception as e:
-            self._set(status='error', error=str(e)[-300:], stage='Could not start')
+            self._set(status='error', error=str(e)[-300:], stage='Başlatılamadı')
         finally:
             self.stop_ev.set()
             if self.proc and self.proc.poll() is None:

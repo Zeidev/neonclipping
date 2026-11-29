@@ -45,7 +45,7 @@ def asset_path(data, asset_id, kind):
 def hexcolor(value, default):
     value = default if value in (None, '') else str(value)
     if not HEX.match(value):
-        raise ValueError('Colours must look like #RRGGBB.')
+        raise ValueError('Renkler #RRGGBB gibi görünmeli.')
     return value
 
 
@@ -58,9 +58,9 @@ def number(value, default, lo, hi, name):
     try:
         v = float(default if value in (None, '') else value)
     except (TypeError, ValueError):
-        raise ValueError(f'{name} must be a number.')
+        raise ValueError(f'{name} bir sayı olmalı.')
     if not math.isfinite(v) or not lo <= v <= hi:
-        raise ValueError(f'{name} must be between {lo:g} and {hi:g}.')
+        raise ValueError(f'{name} {lo:g} ile {hi:g} arasında olmalı.')
     return v
 
 
@@ -212,7 +212,7 @@ class Plan:
     def _template_geometry(self, W, H):
         s = self.s
         t = self.template
-        hook = text_field(self.hook, 140, 'hook') or 'Your hook text goes here'
+        hook = text_field(self.hook, 140, 'hook') or 'Kanca metnin buraya gelir'
         g = {'s': s}
         if t in ('x_light', 'x_dark'):
             lines = textwrap.wrap(hook, 30)[:4] or ['']
@@ -288,8 +288,8 @@ class Plan:
     def _template_events(self):
         tg, s, W, H = self.tg, self.s, self.width, self.height
         under, ev = [], []
-        name = text_field(self.tpl_name, 28, 'name') or 'Your Name'
-        handle = text_field(self.tpl_handle, 28, 'handle').lstrip('@') or 'yourhandle'
+        name = text_field(self.tpl_name, 28, 'name') or 'Adın'
+        handle = text_field(self.tpl_handle, 28, 'handle').lstrip('@') or 'kullaniciadi'
         t = self.template
         if t in ('x_light', 'x_dark'):
             dark = t == 'x_dark'
@@ -311,7 +311,7 @@ class Plan:
             for i, ln in enumerate(tg['lines']):
                 ev.append(label(ln, x + 28 * s, tg['text_y'] + i * 66 * s, 50 * s, txt_c, False, 7, 1))
             cx, cy, cw, ch = tg['clip']
-            ev.append(label('Views  ·  Reposts  ·  Likes', x + 28 * s, cy + ch + 28 * s, 30 * s, sub_c, False, 7, 1))
+            ev.append(label('Görüntülenme  ·  Yeniden gönderi  ·  Beğeni', x + 28 * s, cy + ch + 28 * s, 30 * s, sub_c, False, 7, 1))
         elif t == 'tiktok_hook':
             x, y, w, h = tg['box']
             under.append(shape(rrect(x, y, w, h, 28 * s), '&H00FFFFFF&', 0, 0))
@@ -320,12 +320,12 @@ class Plan:
         else:
             cx, cy, cw, ch = tg['clip']
             under.append(shape(rrect(0, tg['label_y'], 560 * s, 70 * s, 0), '&H00181BD0&', 0, 0))
-            ev.append(label('BREAKING NEWS', 28 * s, tg['label_y'] + 35 * s, 46 * s, '&H00FFFFFF&', True, 4, 1))
+            ev.append(label('SON DAKİKA', 28 * s, tg['label_y'] + 35 * s, 46 * s, '&H00FFFFFF&', True, 4, 1))
             under.append(shape(rrect(0, tg['head_y'], W, tg['head_h'], 0), '&H00FFFFFF&', 0, 0))
             for i, ln in enumerate(tg['lines']):
                 ev.append(label(ln, 28 * s, tg['head_y'] + 20 * s + i * 74 * s, 62 * s, '&H00000000&', True, 7, 1))
             under.append(shape(rrect(0, tg['ticker_y'], W, 62 * s, 0), '&H0010108A&', 0, 0))
-            tick = f'LIVE  •  @{handle}  •  {name}  •  LIVE  •  @{handle}  •  {name}  '
+            tick = f'CANLI  •  @{handle}  •  {name}  •  CANLI  •  @{handle}  •  {name}  '
             ev.append(f'Dialogue: 1,0:00:00.00,9:59:59.00,Main,,0,0,0,,{{\\an4\\fs{round(36 * s)}\\b1\\bord0\\shad0\\c&H00FFFFFF&\\move({W},{round(tg["ticker_y"] + 31 * s)},{-len(tick) * 21 * s:.0f},{round(tg["ticker_y"] + 31 * s)},0,20000)\\clip(0,{tg["ticker_y"]},{W},{round(tg["ticker_y"] + 62 * s)})}}{tick}')
         return under, ev
 
@@ -347,34 +347,34 @@ def plan(body, data):
     """Validate the style fields of an export request. Returns a Plan, or None when the request uses none of them."""
     template = str(body.get('template') or 'none')
     if template not in TEMPLATES:
-        raise ValueError('Choose a supported template.')
+        raise ValueError('Desteklenen bir şablon seç.')
     bg_mode = body.get('bg_mode') or None
     if bg_mode is not None and bg_mode not in BG_MODES:
-        raise ValueError('Choose blur, colour, gradient or image for the background.')
+        raise ValueError('Arka plan için bulanıklık, renk, degrade ya da görsel seç.')
     spec = dict(
         template=template, bg_mode=bg_mode,
-        padding=number(body.get('padding'), 0, 0, 25, 'Padding'), radius=number(body.get('radius'), 0, 0, 80, 'Corner radius'),
+        padding=number(body.get('padding'), 0, 0, 25, 'Dolgu'), radius=number(body.get('radius'), 0, 0, 80, 'Köşe yarıçapı'),
         bg_color=hexcolor(body.get('bg_color'), '#0b0912'), bg_color2=hexcolor(body.get('bg_color2'), '#ff4ba5'),
-        bg_dim=number(body.get('bg_dim'), 0.25, 0, 0.9, 'Background dim'), bg_blur=number(body.get('bg_blur'), 24, 0, 60, 'Background blur'),
+        bg_dim=number(body.get('bg_dim'), 0.25, 0, 0.9, 'Arka plan karartması'), bg_blur=number(body.get('bg_blur'), 24, 0, 60, 'Arka plan bulanıklığı'),
         bg_image=None, watermark=None, music=None,
-        watermark_pos=str(body.get('watermark_pos') or 'tr'), watermark_size=number(body.get('watermark_size'), 16, 5, 40, 'Watermark size'),
-        watermark_opacity=number(body.get('watermark_opacity'), 0.85, 0.1, 1, 'Watermark opacity'),
+        watermark_pos=str(body.get('watermark_pos') or 'tr'), watermark_size=number(body.get('watermark_size'), 16, 5, 40, 'Filigran boyutu'),
+        watermark_opacity=number(body.get('watermark_opacity'), 0.85, 0.1, 1, 'Filigran opaklığı'),
         credit=text_field(body.get('credit'), 60, 'credit'),
-        outro_text=text_field(body.get('outro_text'), 40, 'outro'), outro_seconds=number(body.get('outro_seconds'), 3, 1.5, 8, 'Outro length'),
-        music_volume=number(body.get('music_volume'), 0.15, 0, 1, 'Music volume'), music_peak=number(body.get('music_peak'), 0.85, 0, 1, 'Peak volume'),
-        music_riser=number(body.get('music_riser'), 4, 1, 15, 'Riser length'),
+        outro_text=text_field(body.get('outro_text'), 40, 'outro'), outro_seconds=number(body.get('outro_seconds'), 3, 1.5, 8, 'Kapanış uzunluğu'),
+        music_volume=number(body.get('music_volume'), 0.15, 0, 1, 'Müzik ses düzeyi'), music_peak=number(body.get('music_peak'), 0.85, 0, 1, 'Tepe ses düzeyi'),
+        music_riser=number(body.get('music_riser'), 4, 1, 15, 'Yükselme uzunluğu'),
         tpl_name=body.get('tpl_name'), tpl_handle=body.get('tpl_handle'), hook=body.get('hook', ''),
     )
     if spec['watermark_pos'] not in WM_POS:
-        raise ValueError('Watermark position must be tl, tr, bl or br.')
+        raise ValueError('Filigran konumu tl, tr, bl ya da br olmalı.')
     for key, field, kind in (('bg_image', 'bg_image', 'image'), ('watermark', 'watermark_image', 'image'), ('music', 'music', 'audio')):
         if body.get(field):
             p = asset_path(data, body.get(field), kind)
             if p is None:
-                raise ValueError(f'The uploaded {kind} for "{field}" was not found. Upload it again.')
+                raise ValueError(f'"{field}" için yüklenen {kind} bulunamadı. Yeniden yükle.')
             spec[key] = p
     if spec['bg_mode'] == 'image' and not spec['bg_image']:
-        raise ValueError('Upload a background image first.')
+        raise ValueError('Önce bir arka plan görseli yükle.')
     if spec['bg_mode'] and spec['padding'] == 0 and spec['bg_mode'] != 'blur' and template == 'none':
         spec['padding'] = 6      # a background is only visible around a padded card
     p = Plan(spec)
@@ -401,10 +401,10 @@ def attach(app, data):
     @app.post('/upload-asset')
     async def upload_asset(kind: str, file: UploadFile = File(...)):
         if kind not in ASSET_KINDS:
-            raise HTTPException(400, 'kind must be image or audio.')
+            raise HTTPException(400, 'kind image ya da audio olmalı.')
         ext = Path(file.filename or '').suffix.lower()
         if ext not in ASSET_KINDS[kind]:
-            raise HTTPException(400, 'Allowed ' + kind + ' files: ' + ', '.join(ASSET_KINDS[kind]))
+            raise HTTPException(400, 'İzin verilen ' + kind + ' dosyaları: ' + ', '.join(ASSET_KINDS[kind]))
         limit = (25 if kind == 'image' else 300) * 1024 * 1024
         aid = uuid.uuid4().hex
         p = asset_dir(data) / (aid + ext)
@@ -415,11 +415,11 @@ def attach(app, data):
                 if size > limit:
                     out.close()
                     p.unlink(missing_ok=True)
-                    raise HTTPException(400, 'That file is too large.')
+                    raise HTTPException(400, 'Bu dosya çok büyük.')
                 out.write(chunk)
         r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', str(p)], capture_output=True, text=True)
         want = 'video' if kind == 'image' else 'audio'      # ffprobe reports a still image as a video stream
         if r.returncode or want not in r.stdout:
             p.unlink(missing_ok=True)
-            raise HTTPException(400, 'That is not a valid ' + kind + ' file.')
+            raise HTTPException(400, 'Bu geçerli bir ' + kind + ' dosyası değil.')
         return {'id': aid, 'kind': kind, 'name': (file.filename or '')[:80]}

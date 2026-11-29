@@ -29,7 +29,7 @@ def _clean(value, name):
     if not 1 <= len(value) <= 60:
         raise ValueError(f'{name}: use 1-60 characters.')
     if len(value.split()) > 3:
-        raise ValueError(f'{name}: at most 3 words.')
+        raise ValueError(f'{name}: en fazla 3 kelime.')
     return value
 
 
@@ -64,11 +64,11 @@ def _save(rows):
 def add(wrong, right):
     wrong, right = _clean(wrong, 'Written as'), _clean(right, 'Should be')
     if _key(wrong) == _key(right) and wrong == right:
-        raise ValueError('Both sides are the same.')
+        raise ValueError('İki taraf da aynı.')
     with _LOCK:
         rows = [r for r in entries() if _key(r['from']) != _key(wrong)]
         if len(rows) >= MAX_ENTRIES:
-            raise ValueError(f'At most {MAX_ENTRIES} words. Remove one first.')
+            raise ValueError(f'En fazla {MAX_ENTRIES} kelime. Önce birini kaldırın.')
         rows.insert(0, {'from': wrong, 'to': right})
         _save(rows)
     return rows

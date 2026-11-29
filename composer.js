@@ -11,26 +11,26 @@
     const panelOf = id => { const el = $(id); return el ? el.closest('section.panel,details.panel') : null; };
     const tools = ['queue-panel', 'ai-panel', 'llm-panel', 'live-panel'].map($);
     const groups = [
-      { key: 'options', label: '⚙ Clip options', panels: [$('part-pick'), $('yt-login'), panelOf('accurate')] },
-      { key: 'frame', label: '▣ Frame & layout', panels: [panelOf('source')] },
-      { key: 'captions', label: 'Aa Captions & heading', panels: [panelOf('captions')] },
-      { key: 'style', label: '✦ Style extras', panels: [$('style-panel')] },
-      { key: 'tools', label: '🧰 Streams & tools', panels: tools },
+      { key: 'options', label: '⚙ Klip seçenekleri', panels: [$('part-pick'), $('yt-login'), panelOf('accurate')] },
+      { key: 'frame', label: '▣ Çerçeve ve düzen', panels: [panelOf('source')] },
+      { key: 'captions', label: 'Aa Altyazılar ve başlık', panels: [panelOf('captions')] },
+      { key: 'style', label: '✦ Ekstra stiller', panels: [$('style-panel')] },
+      { key: 'tools', label: '🧰 Yayınlar ve araçlar', panels: tools },
     ];
     // panels that other scripts add (transcript search, visual review) get their own tab
     const known = new Set([importPanel, $('saved-edit')].concat(...groups.map(g => g.panels)));
     const rest = [...view.children].filter(e => /^(SECTION|DETAILS)$/.test(e.tagName) && e.classList.contains('panel') && !known.has(e));
-    if (rest.length) groups.splice(3, 0, { key: 'search', label: '🔎 Transcript & review', panels: rest });
+    if (rest.length) groups.splice(3, 0, { key: 'search', label: '🔎 Transkript ve inceleme', panels: rest });
 
     const head = importPanel.querySelector('.section-head h2');
-    if (head) head.innerHTML = 'Paste a link. <em>Get clips.</em>';
+    if (head) head.innerHTML = 'Bir bağlantı yapıştır. <em>Klipleri al.</em>';
 
     // ---- Activity (what is running and what is waiting)
     const activity = document.createElement('section');
     activity.id = 'activity';
     activity.className = 'activity';
     activity.hidden = true;
-    activity.innerHTML = '<div class="activity-head"><b id="activity-title">Activity</b><span class="muted" id="activity-sub"></span></div><div id="activity-list"></div>';
+    activity.innerHTML = '<div class="activity-head"><b id="activity-title">Etkinlik</b><span class="muted" id="activity-sub"></span></div><div id="activity-list"></div>';
     importPanel.after(activity);
 
     // ---- Advanced
@@ -38,8 +38,8 @@
     adv.id = 'adv';
     adv.className = 'adv';
     adv.innerHTML = '<div class="adv-head"><div id="composer-summary" class="summary" role="status"></div>' +
-      '<button type="button" id="adv-toggle" class="adv-toggle" aria-expanded="false">Advanced ▾</button></div>' +
-      '<div class="tabs" role="tablist" aria-label="Advanced options" hidden></div><div class="adv-body"></div>';
+      '<button type="button" id="adv-toggle" class="adv-toggle" aria-expanded="false">Gelişmiş ▾</button></div>' +
+      '<div class="tabs" role="tablist" aria-label="Gelişmiş seçenekler" hidden></div><div class="adv-body"></div>';
     activity.after(adv);
     const tabs = adv.querySelector('.tabs');
     const body = adv.querySelector('.adv-body');
@@ -48,7 +48,7 @@
     const empty = document.createElement('div');
     empty.id = 'composer-empty';
     empty.className = 'composer-empty';
-    empty.innerHTML = '<b>Your clips will appear here</b><span>Paste a YouTube, Twitch or Kick link above and press Make clips. Everything runs on this PC.</span>';
+    empty.innerHTML = '<b>Kliplerin burada görünecek</b><span>Yukarıya bir YouTube, Twitch veya Kick bağlantısı yapıştır ve Klipleri oluştur düğmesine bas. Her şey bu bilgisayarda çalışır.</span>';
     const results = $('make-results');
     if (results) results.after(empty);
 
@@ -73,12 +73,12 @@
     const queueLink = document.createElement('button');
     queueLink.type = 'button';
     queueLink.className = 'linklike queue-add-link';
-    queueLink.textContent = '＋ Add to queue instead (runs after the current job)';
+    queueLink.textContent = '＋ Bunun yerine kuyruğa ekle (mevcut iş bitince çalışır)';
     const row = importPanel.querySelector('.url-row');
     if (row) { row.after(queueLink); queueLink.after(composerNote); }
     queueLink.onclick = async () => {
       const url = ($('url') && $('url').value.trim()) || '';
-      if (!url) { if (typeof status === 'function') status('Paste a video link first.'); return; }
+      if (!url) { if (typeof status === 'function') status('Önce bir video bağlantısı yapıştır.'); return; }
       if ($('queue-urls') && $('queue-add')) {
         $('queue-urls').value = url;
         $('queue-add').click();
@@ -116,7 +116,7 @@
     function setAdvanced(on) {
       tabs.hidden = !on;
       toggle.setAttribute('aria-expanded', on);
-      toggle.textContent = on ? 'Advanced ▴' : 'Advanced ▾';
+      toggle.textContent = on ? 'Gelişmiş ▴' : 'Gelişmiş ▾';
       if (!on) open('');
     }
     toggle.onclick = () => { if (tabs.hidden) { setAdvanced(true); open('options'); } else { setAdvanced(false); } };
@@ -127,14 +127,14 @@
       const num = id => ($(id) && $(id).value) || '';
       const select = id => ($(id) && $(id).selectedOptions && $(id).selectedOptions[0] ? $(id).selectedOptions[0].textContent.split('(')[0].trim() : '');
       const parts = [
-        (num('count') || '4') + ' clips',
-        (num('minlen') || '30') + '–' + (num('length') || '60') + ' s',
+        (num('count') || '4') + ' klip',
+        (num('minlen') || '30') + '–' + (num('length') || '60') + ' sn',
         select('srcq'),
-        pick('[data-layout].active b') || 'auto layout',
-        $('captions') && !$('captions').checked ? 'no captions' : (pick('.caption-choice.active b') || 'GTA Neon') + ' captions',
-        select('hook-style') ? select('hook-style') + ' heading' : '',
+        pick('[data-layout].active b') || 'otomatik düzen',
+        $('captions') && !$('captions').checked ? 'altyazı yok' : (pick('.caption-choice.active b') || 'GTA Neon') + ' altyazı',
+        select('hook-style') ? select('hook-style') + ' başlık' : '',
       ].filter(Boolean);
-      $('composer-summary').innerHTML = '<span>' + parts.map(p => '<b>' + esc(p) + '</b>').join(' · ') + '</span> <button type="button" class="linklike" id="composer-change">Change</button>';
+      $('composer-summary').innerHTML = '<span>' + parts.map(p => '<b>' + esc(p) + '</b>').join(' · ') + '</span> <button type="button" class="linklike" id="composer-change">Değiştir</button>';
       $('composer-change').onclick = () => { setAdvanced(true); open('options'); };
     }
     // remember what the person chose last time, so nobody has to open Advanced twice
@@ -190,7 +190,7 @@
       const el = document.createElement('div');
       el.className = 'ring';
       el.style.setProperty('--p', n);
-      el.title = 'Viral score ' + n + ' (a heuristic: loudness, shouting, what is said, on-screen action and a local AI read)';
+      el.title = 'Viral puan ' + n + ' (sezgisel bir tahmin: ses yüksekliği, bağırma, söylenenler, ekrandaki hareket ve yerel bir yapay zekâ okuması)';
       el.innerHTML = '<span>' + n + '</span>';
       card.prepend(el);
     }
@@ -222,31 +222,31 @@
         if (queuedChild.has(a.id)) continue;
         const pr = await progressOf(a.id);
         if (pr.show === false) continue;          // an internal render step of a bigger job
-        items.push({ kind: 'run', title: pr.title || 'Clip job ' + a.id.slice(0, 6), stage: a.stage || a.status, p: pr.p, phase: pr.phase, id: a.id });
+        items.push({ kind: 'run', title: pr.title || 'Klip işi ' + a.id.slice(0, 6), stage: a.stage || a.status, p: pr.p, phase: pr.phase, id: a.id });
       }
       for (const j of queue.jobs || []) {
-        const url = (j.payload && (j.payload.url || j.payload.id)) || 'Saved clip';
+        const url = (j.payload && (j.payload.url || j.payload.id)) || 'Kayıtlı klip';
         if (j.status === 'running') {
           const pr = j.child ? await progressOf(j.child) : {};
-          items.push({ kind: 'run', title: nice(url), stage: (j.result && j.result.stage) || 'Running', p: pr.p, phase: pr.phase, id: j.id, queued: true });
+          items.push({ kind: 'run', title: nice(url), stage: (j.result && j.result.stage) || 'Çalışıyor', p: pr.p, phase: pr.phase, id: j.id, queued: true });
         } else if (j.status === 'queued') {
-          items.push({ kind: 'wait', title: nice(url), stage: j.not_before > Date.now() / 1000 ? 'Scheduled' : 'Waiting for its turn', id: j.id });
+          items.push({ kind: 'wait', title: nice(url), stage: j.not_before > Date.now() / 1000 ? 'Planlandı' : 'Sırasını bekliyor', id: j.id });
         } else if (['error', 'interrupted'].includes(j.status) && Date.now() / 1000 - (j.updated || 0) < 3 * 3600) {
-          items.push({ kind: 'bad', title: nice(url), stage: (j.result && j.result.error) || 'Stopped', id: j.id });
+          items.push({ kind: 'bad', title: nice(url), stage: (j.result && j.result.error) || 'Durduruldu', id: j.id });
         }
       }
       activity.hidden = !items.length;
       if (!items.length) return;
       const running = items.filter(i => i.kind === 'run').length;
       const waiting = items.filter(i => i.kind === 'wait').length;
-      $('activity-title').textContent = 'Activity';
-      $('activity-sub').textContent = [running ? running + ' running' : '', waiting ? waiting + ' waiting' : '', queue.paused ? 'queue paused' : ''].filter(Boolean).join(' · ');
+      $('activity-title').textContent = 'Etkinlik';
+      $('activity-sub').textContent = [running ? running + ' çalışıyor' : '', waiting ? waiting + ' bekliyor' : '', queue.paused ? 'kuyruk duraklatıldı' : ''].filter(Boolean).join(' · ');
       $('activity-list').innerHTML = items.map(i => {
         const pct = typeof i.p === 'number' ? Math.max(3, Math.round(i.p * 100)) : null;
-        const chip = i.kind === 'run' ? 'Running' : i.kind === 'wait' ? 'Waiting' : 'Needs retry';
+        const chip = i.kind === 'run' ? 'Çalışıyor' : i.kind === 'wait' ? 'Bekliyor' : 'Yeniden denenmeli';
         const bar = i.kind === 'run' ? '<div class="abar"><i style="width:' + (pct == null ? 35 : pct) + '%"' + (pct == null ? ' class="indet"' : '') + '></i></div>' : '';
-        const action = i.kind === 'wait' ? '<button type="button" class="mini-btn" data-act="cancel" data-id="' + esc(i.id) + '">Cancel</button>'
-          : i.kind === 'bad' ? '<button type="button" class="mini-btn" data-act="retry" data-id="' + esc(i.id) + '">Retry</button>' : '';
+        const action = i.kind === 'wait' ? '<button type="button" class="mini-btn" data-act="cancel" data-id="' + esc(i.id) + '">İptal</button>'
+          : i.kind === 'bad' ? '<button type="button" class="mini-btn" data-act="retry" data-id="' + esc(i.id) + '">Tekrar dene</button>' : '';
         return '<div class="arow ' + i.kind + '"><span class="achip">' + chip + '</span><div class="atext"><b>' + esc(i.title) + '</b><small>' + esc(String(i.stage).slice(0, 140)) + (pct != null && i.kind === 'run' ? ' · ' + pct + '%' : '') + '</small>' + bar + makeStepsMarkup(i.phase) + '</div>' + action + '</div>';
       }).join('');
     }

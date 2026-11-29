@@ -36,13 +36,13 @@ class Split(unittest.TestCase):
         self.assertEqual(total, len(A.transcript_lines(words)))
         for p in parts:
             self.assertGreater(p['lines'], 0)
-            self.assertIn('TRANSCRIPT:', p['prompt'])
-            self.assertIn(f'part {p["index"]} of 4', p['prompt'])
+            self.assertIn('TRANSKRİPT:', p['prompt'])
+            self.assertIn(f'4 bölümünden {p["index"]}. bölümü', p['prompt'])
             self.assertIn('[00:', p['prompt']) if p['index'] == 1 else None
 
     def test_prompt_has_the_instructions_a_chatbot_needs(self):
         p = A.split('My stream', fake_words(30), 30 * 60, parts=2, per_part=4, min_len=25, max_len=55)[0]['prompt']
-        for needle in ('4 best moments', '25 to 55 seconds', 'ONLY a JSON array', '"start":"HH:MM:SS"', 'Never invent times'):
+        for needle in ('en iyi 4 anı', '25 ile 55 saniye', 'YALNIZCA bir JSON dizisi', '"start":"HH:MM:SS"', 'Zaman asla uydurma'):
             self.assertIn(needle, p)
 
 
@@ -73,14 +73,14 @@ class Answers(unittest.TestCase):
         text = '[{"start":"10:00","end":"09:00"},{"start":"10:00","end":"10:03"},{"start":"abc","end":"10:50"},{"start":"20:00","end":"20:40"}]'
         m, r = A.parse_answers(text, duration=3600)
         self.assertEqual(len(m), 1)
-        self.assertEqual(sorted(x['why'] for x in r), ['end is before start', 'shorter than 8 s', 'time not understood'])
+        self.assertEqual(sorted(x['why'] for x in r), ['8 saniyeden kısa', 'bitiş başlangıçtan önce', 'zaman anlaşılmadı'])
 
     def test_overlaps_and_too_long_and_beyond_the_video(self):
         text = '[{"start":"10:00","end":"10:40"},{"start":"10:20","end":"11:00"},{"start":"20:00","end":"30:00"},{"start":"2:00:00","end":"2:00:40"}]'
         m, r = A.parse_answers(text, duration=3600)
         self.assertEqual(len(m), 2)
         self.assertEqual(m[1]['end'] - m[1]['start'], 180)     # the rambling 10-minute moment is cut to 3 minutes
-        self.assertEqual(sorted(x['why'] for x in r), ['overlaps the previous moment', 'starts after the video ends'])
+        self.assertEqual(sorted(x['why'] for x in r), ['video bittikten sonra başlıyor', 'önceki anla çakışıyor'])
 
     def test_empty_answer(self):
         self.assertEqual(A.parse_answers('[]'), ([], []))

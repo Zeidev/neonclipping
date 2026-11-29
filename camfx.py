@@ -17,10 +17,10 @@ def settings(body):
         try:
             number = float(value)
         except (TypeError, ValueError):
-            raise ValueError('Facecam look values must be numbers.')
+            raise ValueError('Yüz kamerası görünümü değerleri sayı olmalı.')
         low, high = RANGES[key]
         if not math.isfinite(number) or not low <= number <= high:
-            raise ValueError(f'{key.replace("_", " ")} must be between {low} and {high}.')
+            raise ValueError(f'{key.replace("_", " ")} {low} ile {high} arasında olmalı.')
         out[key] = number
     return out
 

@@ -8,7 +8,7 @@ def style(body):
     """Look of the opening heading: impact (bold pop, default), neon (glow), banner (colour bar) or box (classic black box)."""
     value=body.get('hook_style')
     if value in (None,''):return DEFAULT_STYLE
-    if value not in STYLES:raise ValueError('Choose a heading style: impact, neon, banner or box.')
+    if value not in STYLES:raise ValueError('Açılış başlığı stili seçin: impact, neon, banner veya box.')
     return value
 
 
@@ -39,20 +39,20 @@ def fade_on(body):
     """Optional 0.3 s fade in/out of picture and sound."""
     value=body.get('fade_inout',False)
     if value is None:return False
-    if not isinstance(value,bool):raise ValueError('Fade in/out must be on or off.')
+    if not isinstance(value,bool):raise ValueError('Yavaş açılma/kapanma açık veya kapalı olmalı.')
     return value
 def enabled(body):
     """Opening heading on (default) or off. Off means no heading text, no backing box and no local-model call."""
     value=body.get('hook_enabled',True)
     if value is None:return True
-    if not isinstance(value,bool):raise ValueError('Opening heading must be on or off.')
+    if not isinstance(value,bool):raise ValueError('Açılış başlığı açık veya kapalı olmalı.')
     return value
 def settings(body):
     value=body.get('hook_duration',8);duration=float(8 if value in (None,'') else value)
-    if not math.isfinite(duration) or not 2<=duration<=60:raise ValueError('Hook duration must be 2–60 seconds.')
+    if not math.isfinite(duration) or not 2<=duration<=60:raise ValueError('Kanca süresi 2–60 saniye olmalı.')
     enabled(body);fade_on(body);style(body);camfx.settings(body)
     background=body.get('hook_background',True)
-    if not isinstance(background,bool):raise ValueError('Hook background must be on or off.')
+    if not isinstance(background,bool):raise ValueError('Kanca arka planı açık veya kapalı olmalı.')
     return duration,background
 
 def events(lines,width,height,y,scale,body):
@@ -120,8 +120,8 @@ def attach(app):
     def suggest(body:dict):
         import smart,curation
         text=str(body.get('text','')).strip()
-        if not 15<=len(text)<=30000:raise HTTPException(400,'Generate or import subtitles for the selected clip first.')
+        if not 15<=len(text)<=30000:raise HTTPException(400,'Önce seçili klip için altyazı oluşturun veya içe aktarın.')
         model=smart._model(True)
         if not model:return {'hook':curation.extract_hook(text),'model':None,'evidence':'Extracted from the supplied transcript'}
         try:return {'hook':smart._heading(model,text),'model':model}
-        except Exception as error:raise HTTPException(503,'The AI model failed. '+str(error)[-160:])
+        except Exception as error:raise HTTPException(503,'AI modeli başarısız oldu. '+str(error)[-160:])

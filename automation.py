@@ -44,7 +44,7 @@ def validate(body):
     if 'watch_folder' in body:
         folder = str(body.get('watch_folder') or '').strip().strip('"')
         if folder and not Path(folder).is_dir():
-            raise ValueError('That folder does not exist. Paste the full path of an existing folder.')
+            raise ValueError('Bu klasör yok. Var olan bir klasörün tam yolunu yapıştır.')
         out['watch_folder'] = folder
     if 'watch_on' in body:
         out['watch_on'] = bool(body.get('watch_on'))
@@ -58,17 +58,17 @@ def validate(body):
             p = urlparse(url)
             local = (p.hostname or '').lower() in ('127.0.0.1', 'localhost')
             if p.scheme not in ('https', 'http') or not p.hostname or p.username or p.password or (p.scheme == 'http' and not local) or len(url) > 400:
-                raise ValueError('Use an https address (http only for this computer).')
+                raise ValueError('Bir https adresi kullan (http yalnızca bu bilgisayar için).')
         out['webhook_url'] = url
     if 'banned' in body:
         words = body.get('banned') or []
         if isinstance(words, str):
             words = re.split(r'[,\n]+', words)
         if not isinstance(words, list) or len(words) > 300:
-            raise ValueError('Use at most 300 words.')
+            raise ValueError('En fazla 300 kelime kullan.')
         out['banned'] = [w.strip()[:40] for w in map(str, words) if w.strip()][:300]
     if out.get('watch_on') and not (out.get('watch_folder') or read().get('watch_folder')):
-        raise ValueError('Choose a folder to watch first.')
+        raise ValueError('Önce izlenecek bir klasör seç.')
     return out
 
 

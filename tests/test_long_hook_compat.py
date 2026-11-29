@@ -22,7 +22,7 @@ class RangeTests(unittest.TestCase):
 
     def test_toolong_message(self):
         e = standalone.TooLong(86400, 'x')
-        self.assertIn('24.0 hours', str(e))
+        self.assertIn('24.0 saat', str(e))
         self.assertGreater(86400, standalone.LONG_SECONDS)
 
 
@@ -141,7 +141,7 @@ class StdinAndWatchdogTests(unittest.TestCase):
         watchdog.check(state, seen, 0, lambda s, e: logged.append((s, e)), stall=100)
         state['b']['progress'] = .6                                   # b moves, a does not
         self.assertEqual(watchdog.check(state, seen, 150, lambda s, e: logged.append((s, e)), stall=100), ['a'])
-        self.assertIn('no progress', state['a']['stage'])
+        self.assertIn('ilerleme yok', state['a']['stage'])
         self.assertEqual(logged[0][0], 'stuck')
         self.assertEqual(watchdog.check(state, seen, 400, lambda s, e: logged.append((s, e)), stall=100), ['b'])   # b stopped later
         self.assertEqual(len(logged), 2)                              # a is not flagged again

@@ -36,11 +36,11 @@ class JobQueue:
 
     def get(self,job):
         with self.connect() as db:row=db.execute('SELECT * FROM jobs WHERE id=?',(job,)).fetchone()
-        if row is None:raise HTTPException(404,'Queued job not found.')
+        if row is None:raise HTTPException(404,'Sıradaki iş bulunamadı.')
         return self.decode(row)
 
     def enqueue(self,kind,payload,not_before=0):
-        if kind not in self.handlers:raise HTTPException(400,'Unsupported processing job.')
+        if kind not in self.handlers:raise HTTPException(400,'Desteklenmeyen işleme görevi.')
         job=uuid.uuid4().hex;now=time.time()
         with self.connect() as db:
             db.execute('INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?,?)',(job,kind,json.dumps(payload),'queued',now,now,not_before,None,'{}',0))
@@ -57,12 +57,12 @@ class JobQueue:
     def change(self,job,action):
         row=self.get(job)
         if action=='cancel':
-            if row['status']!='queued':raise HTTPException(409,'Only waiting jobs can be canceled here. Running work is preserved.')
+            if row['status']!='queued':raise HTTPException(409,'Buradan yalnızca bekleyen işler iptal edilebilir. Çalışan işler korunur.')
             status='canceled'
         elif action=='retry':
-            if row['status'] not in ('error','interrupted','canceled'):raise HTTPException(409,'Only failed, interrupted or canceled jobs can be retried.')
+            if row['status'] not in ('error','interrupted','canceled'):raise HTTPException(409,'Yalnızca başarısız, kesilen ya da iptal edilen işler yeniden denenebilir.')
             status='queued'
-        else:raise HTTPException(400,'Choose retry or cancel.')
+        else:raise HTTPException(400,'Yeniden dene ya da iptal et seç.')
         with self.connect() as db:
             db.execute('UPDATE jobs SET status=?,result=?,updated=?,not_before=? WHERE id=? AND status=?',(status,'{}',time.time(),0,job,row['status']))
         self.wake.set();return self.get(job)
@@ -125,18 +125,18 @@ def attach(app,data,state,handlers,resume_make=None):
     @app.get('/queue')
     def listing():
         return {'paused':queue.paused(),'jobs':queue.rows(),
-                'policy':'Queued processing jobs run sequentially; existing render acceleration is unchanged. Interrupted jobs wait for explicit retry.'}
+                'policy':'Sıradaki işleme görevleri sırayla çalışır; mevcut render hızlandırması değişmez. Kesilen işler açıkça yeniden deneme bekler.'}
 
     @app.post('/queue')
     def add(body:dict):
         payload=body.get('payload')
-        if not isinstance(payload,dict):raise HTTPException(400,'Provide job settings.')
+        if not isinstance(payload,dict):raise HTTPException(400,'İş ayarlarını gir.')
         kind=str(body.get('kind','make'))
-        if kind=='make' and not (payload.get('url') or payload.get('id')):raise HTTPException(400,'Choose a source video.')
+        if kind=='make' and not (payload.get('url') or payload.get('id')):raise HTTPException(400,'Bir kaynak video seç.')
         try:
             when=float(body.get('not_before',0))
             if not 0<=when<time.time()+366*86400:raise ValueError()
-        except (ValueError,TypeError,OverflowError):raise HTTPException(400,'Choose a valid start time within one year.')
+        except (ValueError,TypeError,OverflowError):raise HTTPException(400,'Bir yıl içinde geçerli bir başlangıç zamanı seç.')
         return queue.enqueue(kind,payload,when)
 
     @app.post('/queue/pause')

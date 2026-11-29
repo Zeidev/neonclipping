@@ -14,7 +14,7 @@ def validate_track(items, duration=None, allow_overlap=False):
         start,end=float(item['start']),float(item['end']);text=str(item['text'])
         if not math.isfinite(start) or not math.isfinite(end) or start<0 or end<=start:
             raise ValueError(f'Cue {index+1} has invalid times.')
-        if not allow_overlap and start<previous-.001:raise ValueError(f'Cue {index+1} overlaps the previous cue.')
+        if not allow_overlap and start<previous-.001:raise ValueError(f'{index+1}. altyazı satırı öncekiyle çakışıyor.')
         if duration is not None and end>duration+.001:raise ValueError(f'Cue {index+1} exceeds the selected duration.')
         if not text.strip() or len(text)>10000:raise ValueError(f'Cue {index+1} has invalid text.')
         result.append({'start':start,'end':end,'text':text});previous=end

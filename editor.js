@@ -8,21 +8,21 @@
   async function req(path, body) {
     const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Request failed');
+    if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'İstek başarısız oldu');
     return j;
   }
 
   // ---------- catalogues (all shown as pictures, not lists)
   const STYLES = {
     karaoke: ['Karaoke', 'color:#fff;font-weight:800', 'color:#ffe14a'], tiktok: ['TikTok', 'color:#fff;font-weight:900;-webkit-text-stroke:2px #000;paint-order:stroke fill', 'color:#25f4ee'],
-    pill: ['Pill', 'color:#fff;font-weight:700;background:#000a;border-radius:99px;padding:2px 10px', 'background:#ff3d6e;border-radius:99px;padding:2px 8px'],
-    oneword: ['One word', 'color:#fff;font-weight:900;font-size:22px', ''], cine: ['Cinematic', 'color:#eee;font-weight:300;letter-spacing:.25em;font-size:11px', 'color:#fff;font-weight:700'],
-    boxed: ['Boxed', 'color:#fff;font-weight:800', 'background:#ffe14a;color:#000;padding:0 5px'], outlined: ['Outlined', 'color:transparent;-webkit-text-stroke:1.5px #fff;font-weight:900', 'color:#ffe14a;-webkit-text-stroke:0'],
-    comic: ['Comic', 'color:#ffe14a;font-weight:900;font-style:italic;-webkit-text-stroke:2px #c00;paint-order:stroke fill', 'color:#fff'], gta: ['GTA Neon', 'color:#ff4fa3;font-weight:900;text-shadow:0 0 8px #ff4fa3', 'color:#4ff0ff;text-shadow:0 0 8px #4ff0ff'],
+    pill: ['Kapsül', 'color:#fff;font-weight:700;background:#000a;border-radius:99px;padding:2px 10px', 'background:#ff3d6e;border-radius:99px;padding:2px 8px'],
+    oneword: ['Tek kelime', 'color:#fff;font-weight:900;font-size:22px', ''], cine: ['Sinematik', 'color:#eee;font-weight:300;letter-spacing:.25em;font-size:11px', 'color:#fff;font-weight:700'],
+    boxed: ['Kutulu', 'color:#fff;font-weight:800', 'background:#ffe14a;color:#000;padding:0 5px'], outlined: ['Konturlu', 'color:transparent;-webkit-text-stroke:1.5px #fff;font-weight:900', 'color:#ffe14a;-webkit-text-stroke:0'],
+    comic: ['Çizgi roman', 'color:#ffe14a;font-weight:900;font-style:italic;-webkit-text-stroke:2px #c00;paint-order:stroke fill', 'color:#fff'], gta: ['GTA Neon', 'color:#ff4fa3;font-weight:900;text-shadow:0 0 8px #ff4fa3', 'color:#4ff0ff;text-shadow:0 0 8px #4ff0ff'],
     bold: ['Impact', 'color:#fff;font-weight:900;text-transform:uppercase;font-family:Impact,sans-serif', 'color:#ffe14a'], hormozi: ['Hormozi', 'color:#fff;font-weight:900;text-transform:uppercase', 'color:#3ddc84'],
-    mrbeast: ['MrBeast', 'color:#fff;font-weight:900;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-transform:uppercase', 'color:#ff3d3d'], clean: ['Clean', 'color:#fff;font-weight:500', 'font-weight:800'],
+    mrbeast: ['MrBeast', 'color:#fff;font-weight:900;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-transform:uppercase', 'color:#ff3d3d'], clean: ['Sade', 'color:#fff;font-weight:500', 'font-weight:800'],
   };
-  const LAYOUTS = [['stack', 'Face + game'], ['bottom', 'Game + face'], ['blur', 'Blurred'], ['fill', 'Fill'], ['game', 'Game only'], ['pip_tl', 'Cam ↖'], ['pip_tr', 'Cam ↗'], ['pip_bl', 'Cam ↙'], ['pip_br', 'Cam ↘'], ['circle', 'Circle'], ['side', 'Side by side']];
+  const LAYOUTS = [['stack', 'Yüz + oyun'], ['bottom', 'Oyun + yüz'], ['blur', 'Bulanık'], ['fill', 'Doldur'], ['game', 'Sadece oyun'], ['pip_tl', 'Kam ↖'], ['pip_tr', 'Kam ↗'], ['pip_bl', 'Kam ↙'], ['pip_br', 'Kam ↘'], ['circle', 'Daire'], ['side', 'Yan yana']];
   function layoutSvg(id) {
     const g = '#4a4a5a', c = '#ff3d6e';
     const r = (x, y, w, h, f) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2" fill="' + f + '"/>';
@@ -34,18 +34,18 @@
     return '<svg viewBox="0 0 36 64" width="30" height="53">' + body + '</svg>';
   }
   const ASPECTS = [['vertical', '9:16'], ['square', '1:1'], ['portrait', '4:5'], ['threefour', '3:4'], ['landscape', '16:9']];
-  const HOOKS = [['impact', 'Impact'], ['neon', 'Neon'], ['banner', 'Banner'], ['box', 'Box']];
+  const HOOKS = [['impact', 'Impact'], ['neon', 'Neon'], ['banner', 'Banner'], ['box', 'Kutu']];
   const PRESETS = [['shorts', 'YouTube Shorts', 180], ['tiktok', 'TikTok', 600], ['reels', 'Instagram Reels', 90]];
   const FONTS = ['Arial', 'Arial Black', 'Impact', 'Verdana', 'Georgia', 'Nirmala UI', 'DejaVu Sans', 'Liberation Sans'];
   const COLORS = ['#FFFFFF', '#FFE14A', '#FF3D6E', '#4FF0FF', '#3DDC84', '#FF8A00', '#A66BFF', '#000000'];
   const SIZES = [['S', 44], ['M', 58], ['L', 74], ['XL', 92]];
-  const LOOKS = [['Normal', 0, 1, 1, 0], ['Vivid', .02, 1.15, 1.35, .3], ['Bright', .1, 1.05, 1.1, .1], ['Moody', -.08, 1.2, .85, .2], ['Sharp', 0, 1.1, 1, .9]];
-  const VOLUMES = [['Mute', 0], ['50%', .5], ['100%', 1], ['150%', 1.5]];
+  const LOOKS = [['Normal', 0, 1, 1, 0], ['Canlı', .02, 1.15, 1.35, .3], ['Parlak', .1, 1.05, 1.1, .1], ['Loş', -.08, 1.2, .85, .2], ['Keskin', 0, 1.1, 1, .9]];
+  const VOLUMES = [['Sessiz', 0], ['50%', .5], ['100%', 1], ['150%', 1.5]];
   const CAPTION_BRAND_KEYS = ['caption_font', 'caption_size', 'caption_color', 'caption_active', 'caption_outline', 'caption_max_words'];
   const RECIPES = {
-    gaming: { label: 'Gaming neon', caption_style: 'gta', caption_max_words: 3, hook_style: 'neon' },
-    dialogue: { label: 'Clean dialogue', caption_style: 'clean', caption_max_words: 5, hook_style: 'box' },
-    reaction: { label: 'Big reaction', caption_style: 'bold', caption_max_words: 2, hook_style: 'impact' },
+    gaming: { label: 'Oyun neon', caption_style: 'gta', caption_max_words: 3, hook_style: 'neon' },
+    dialogue: { label: 'Sade diyalog', caption_style: 'clean', caption_max_words: 5, hook_style: 'box' },
+    reaction: { label: 'Büyük tepki', caption_style: 'bold', caption_max_words: 2, hook_style: 'impact' },
   };
 
   // ---------- state: everything editable lives in `st`, so undo/redo is a snapshot
@@ -86,37 +86,37 @@
   function build() {
     const sec = document.createElement('section');
     sec.id = 'clip-editor-view'; sec.hidden = true;
-    sec.innerHTML = '<section class="library-heading"><h2>Clip editor</h2><span class="ed-note" id="ed-note" role="status"></span></section>' +
-      '<div class="ed-grid"><aside class="ed-list panel"><button type="button" class="mini-btn" id="ed-sort">Sort: newest</button><div id="ed-list"></div></aside>' +
-      '<div class="ed-center panel"><div class="ed-stage" id="ed-stage"><canvas id="ed-canvas" width="540" height="960"></canvas><div class="ed-safe" id="ed-safe" hidden></div><div class="ed-cap" id="ed-cap" title="Drag up or down to move the captions"></div></div>' +
-      '<div class="ed-bar"><button class="mini-btn primary" id="ed-play" aria-label="Play or pause">▶</button><span id="ed-clock" class="muted">0:00.0 / 0:00.0</span><button class="mini-btn" id="ed-undo" disabled>↶</button><button class="mini-btn" id="ed-redo" disabled>↷</button>' +
-      '<label class="ed-chk"><input type="checkbox" id="ed-safe-on"> Safe area</label></div></div>' +
+    sec.innerHTML = '<section class="library-heading"><h2>Klip editörü</h2><span class="ed-note" id="ed-note" role="status"></span></section>' +
+      '<div class="ed-grid"><aside class="ed-list panel"><button type="button" class="mini-btn" id="ed-sort">Sırala: en yeni</button><div id="ed-list"></div></aside>' +
+      '<div class="ed-center panel"><div class="ed-stage" id="ed-stage"><canvas id="ed-canvas" width="540" height="960"></canvas><div class="ed-safe" id="ed-safe" hidden></div><div class="ed-cap" id="ed-cap" title="Altyazıları taşımak için yukarı veya aşağı sürükle"></div></div>' +
+      '<div class="ed-bar"><button class="mini-btn primary" id="ed-play" aria-label="Oynat veya duraklat">▶</button><span id="ed-clock" class="muted">0:00.0 / 0:00.0</span><button class="mini-btn" id="ed-undo" disabled>↶</button><button class="mini-btn" id="ed-redo" disabled>↷</button>' +
+      '<label class="ed-chk"><input type="checkbox" id="ed-safe-on"> Güvenli alan</label></div></div>' +
       '<div class="ed-side panel"><div class="ed-tabs" id="ed-tabs"></div><div class="ed-pane" id="ed-pane"></div>' +
-      '<div class="ed-export"><label class="ed-chk"><input type="radio" name="ed-scope" value="one" checked> Only this clip</label><label class="ed-chk"><input type="radio" name="ed-scope" value="video"> All clips of this video <small id="ed-count"></small></label>' +
-      '<button class="mini-btn primary" id="ed-export" disabled>Export changes</button><button class="mini-btn" id="ed-reset" disabled>Reset</button><button class="mini-btn" id="ed-export-tracks" hidden>Download editing tracks</button><button class="mini-btn" id="ed-reaction-gif" disabled>Reaction GIF</button></div></div></div>' +
-      '<div class="panel ed-tl"><div class="ed-tools"><button type="button" class="mini-btn" id="ed-split">✂ Split</button><button type="button" class="mini-btn" data-pa="dup">⧉ Duplicate</button><button type="button" class="mini-btn" data-pa="left">◀</button><button type="button" class="mini-btn" data-pa="right">▶</button><button type="button" class="mini-btn warn" data-pa="drop">🗑 Remove</button><span class="muted" id="ed-tl-note"></span></div>' +
-      '<div class="ed-tools ed-timing-tools"><label class="ed-chk"><input type="checkbox" id="ed-snap" checked> Snap to words</label><button type="button" id="ed-in" class="mini-btn">Set in</button><button type="button" id="ed-out" class="mini-btn">Set out</button></div>' +
-      '<div class="ed-track"><span>Clip</span><div class="ed-lane" id="ed-lane"></div></div><div class="ed-track"><span>Words</span><div class="ed-lane ed-capl" id="ed-capl"></div></div></div>' +
-      '<div class="panel ed-words"><h3>Transcript</h3><div id="ed-fixask" class="ed-fixask" hidden></div><div id="ed-words" class="ed-wordlist"></div>' +
-      '<div class="ed-gloss"><div class="ed-gloss-head"><b>Your words</b><small>Fixed once, spelled right in every new clip</small></div><div id="ed-gloss" class="ed-gloss-list"></div>' +
-      '<div class="ed-gloss-add"><input id="ed-gl-from" placeholder="Written as (pulis)" maxlength="60"><span>→</span><input id="ed-gl-to" placeholder="Should be (police)" maxlength="60"><button type="button" class="mini-btn" id="ed-gl-add">Add</button></div></div></div>' +
+      '<div class="ed-export"><label class="ed-chk"><input type="radio" name="ed-scope" value="one" checked> Sadece bu klip</label><label class="ed-chk"><input type="radio" name="ed-scope" value="video"> Bu videonun tüm klipleri <small id="ed-count"></small></label>' +
+      '<button class="mini-btn primary" id="ed-export" disabled>Değişiklikleri dışa aktar</button><button class="mini-btn" id="ed-reset" disabled>Sıfırla</button><button class="mini-btn" id="ed-export-tracks" hidden>Düzenleme izlerini indir</button><button class="mini-btn" id="ed-reaction-gif" disabled>Tepki GIF\'i</button></div></div></div>' +
+      '<div class="panel ed-tl"><div class="ed-tools"><button type="button" class="mini-btn" id="ed-split">✂ Böl</button><button type="button" class="mini-btn" data-pa="dup">⧉ Çoğalt</button><button type="button" class="mini-btn" data-pa="left">◀</button><button type="button" class="mini-btn" data-pa="right">▶</button><button type="button" class="mini-btn warn" data-pa="drop">🗑 Kaldır</button><span class="muted" id="ed-tl-note"></span></div>' +
+      '<div class="ed-tools ed-timing-tools"><label class="ed-chk"><input type="checkbox" id="ed-snap" checked> Kelimelere yapış</label><button type="button" id="ed-in" class="mini-btn">Başlangıcı ayarla</button><button type="button" id="ed-out" class="mini-btn">Bitişi ayarla</button></div>' +
+      '<div class="ed-track"><span>Klip</span><div class="ed-lane" id="ed-lane"></div></div><div class="ed-track"><span>Kelimeler</span><div class="ed-lane ed-capl" id="ed-capl"></div></div></div>' +
+      '<div class="panel ed-words"><h3>Metin dökümü</h3><div id="ed-fixask" class="ed-fixask" hidden></div><div id="ed-words" class="ed-wordlist"></div>' +
+      '<div class="ed-gloss"><div class="ed-gloss-head"><b>Kelimelerin</b><small>Bir kez düzelt, her yeni klipte doğru yazılsın</small></div><div id="ed-gloss" class="ed-gloss-list"></div>' +
+      '<div class="ed-gloss-add"><input id="ed-gl-from" placeholder="Yazıldığı gibi (pulis)" maxlength="60"><span>→</span><input id="ed-gl-to" placeholder="Olması gereken (police)" maxlength="60"><button type="button" class="mini-btn" id="ed-gl-add">Ekle</button></div></div></div>' +
       '<video id="ed-src" preload="auto" playsinline style="display:none"></video>';
     $('library-view').after(sec);
-    $('ed-tabs').innerHTML = [['captions', 'Captions'], ['framing', 'Framing'], ['audio', 'Audio'], ['effects', 'Effects']].map(([k, n]) => '<button type="button" data-tab="' + k + '">' + n + '</button>').join('');
+    $('ed-tabs').innerHTML = [['captions', 'Altyazılar'], ['framing', 'Çerçeve'], ['audio', 'Ses'], ['effects', 'Efektler']].map(([k, n]) => '<button type="button" data-tab="' + k + '">' + n + '</button>').join('');
     $('ed-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; drawPane(); paint(); } };
-    $('ed-sort').onclick = () => { sortBest = !sortBest; $('ed-sort').textContent = 'Sort: ' + (sortBest ? 'best first' : 'newest'); loadList(); };
+    $('ed-sort').onclick = () => { sortBest = !sortBest; $('ed-sort').textContent = 'Sırala: ' + (sortBest ? 'en iyi önce' : 'en yeni'); loadList(); };
     $('ed-undo').onclick = () => jump(undo, redo); $('ed-redo').onclick = () => jump(redo, undo);
     $('ed-reset').onclick = () => commit(() => { st = JSON.parse(original); });
     $('ed-safe-on').onchange = e => { $('ed-safe').hidden = !e.target.checked; };
     $('ed-export').onclick = exportNow; $('ed-export-tracks').onclick = exportTracks; $('ed-play').onclick = togglePlay;
     $('ed-reaction-gif').onclick = async () => {
       if (!file) return;
-      if (dirty()) { note('Export your changes first to include them in the GIF.'); return; }
+      if (dirty()) { note('Değişikliklerin GIF\'e dahil olması için önce dışa aktar.'); return; }
       const button = $('ed-reaction-gif');
       button.disabled = true;
       try {
         const response = await fetch('/reaction-gif/' + encodeURIComponent(file) + '?at=' + vt.toFixed(3));
-        if (!response.ok) throw new Error('Could not make the reaction GIF.');
+        if (!response.ok) throw new Error('Tepki GIF\'i oluşturulamadı.');
         const objectUrl = URL.createObjectURL(await response.blob());
         const download = document.createElement('a');
         download.href = objectUrl; download.download = 'NeonClipping-reaction.gif'; download.click();
@@ -150,12 +150,12 @@
       const lib = await req('/library');
       clips = (Array.isArray(lib) ? lib : lib.clips || lib.items || []).slice().sort((a, b) => sortBest ? ((b.meta && b.meta.score) || 0) - ((a.meta && a.meta.score) || 0) : (b.created || 0) - (a.created || 0));
     } catch (e) { clips = []; }
-    $('ed-list').innerHTML = clips.length ? clips.map(c => '<button type="button" class="ed-clip' + (c.id === file ? ' on' : '') + '" data-clip="' + c.id + '"><img loading="lazy" src="/cover/' + c.id + '" alt=""><span>' + esc(String(c.title).slice(0, 44)) + '</span></button>').join('') : '<p class="muted">No clips yet. Make some first.</p>';
+    $('ed-list').innerHTML = clips.length ? clips.map(c => '<button type="button" class="ed-clip' + (c.id === file ? ' on' : '') + '" data-clip="' + c.id + '"><img loading="lazy" src="/cover/' + c.id + '" alt=""><span>' + esc(String(c.title).slice(0, 44)) + '</span></button>').join('') : '<p class="muted">Henüz klip yok. Önce birkaç klip oluştur.</p>';
   }
 
   async function openClip(id) {
-    if (dirty() && !confirm('Leave this clip? Your unsaved changes stay as a draft and come back when you reopen it.')) return;
-    note('Loading…');
+    if (dirty() && !confirm('Bu klipten ayrılınsın mı? Kaydedilmemiş değişiklikler taslak olarak kalır ve yeniden açtığında geri gelir.')) return;
+    note('Yükleniyor…');
     try { info = await req('/clips/' + id + '/edit'); } catch (e) { note(e.message); return; }
     file = info.file;
     const s = info.settings || {};
@@ -178,7 +178,7 @@
       st.words.push({ a: word.start, b: word.end, text: word.text });
     }
     original = snap(); undo = []; redo = []; sel = 0;
-    try { const d = localStorage.getItem(draftKey()); if (d) { const dd = JSON.parse(d); if (dd && Array.isArray(dd.pieces) && dd.cam && confirm('Restore your unsaved changes for this clip?')) { st = dd; } else if (!dd || !Array.isArray(dd.pieces) || !dd.cam) localStorage.removeItem(draftKey()); } } catch (e) { /* ignore */ }
+    try { const d = localStorage.getItem(draftKey()); if (d) { const dd = JSON.parse(d); if (dd && Array.isArray(dd.pieces) && dd.cam && confirm('Bu klip için kaydedilmemiş değişikliklerin geri yüklensin mi?')) { st = dd; } else if (!dd || !Array.isArray(dd.pieces) || !dd.cam) localStorage.removeItem(draftKey()); } } catch (e) { /* ignore */ }
     const v = $('ed-src'); v.src = '/media/' + base.id; v.muted = false;
     vt = 0; playing = false; curPiece = 0; $('ed-play').textContent = '▶';
     $('ed-count').textContent = info.video_clips > 1 ? '(' + info.video_clips + ')' : '';
@@ -238,7 +238,7 @@
     cap.style.display = ''; cap.style.top = clamp(100 * st.caption_y / 1920, 15, 92) + '%';
     cap.style.fontFamily = st.caption_font ? '"' + st.caption_font + '",sans-serif' : '';
     cap.style.fontSize = ((st.caption_size || 58) / 58) * 0.95 + 'em';
-    if (idx < 0) { cap.innerHTML = '<span class="ghost">⇕ drag captions</span>'; return; }
+    if (idx < 0) { cap.innerHTML = '<span class="ghost">⇕ altyazıları sürükle</span>'; return; }
     const per = Number(st.caption_max_words) || (st.caption_style === 'oneword' ? 1 : 4), from = idx - (idx % per);
     cap.innerHTML = rw.slice(from, from + per).map((w, i) => '<span style="' + base + ';' + (st.caption_color ? 'color:' + st.caption_color + ';' : '') + (from + i === idx ? hi + ';' + (st.caption_active ? 'color:' + st.caption_active : '') : '') + '">' + esc(w.text) + '</span>').join(' ');
   }
@@ -269,10 +269,10 @@
     const lane = $('ed-lane'); if (!st) { lane.innerHTML = ''; return; }
     sel = clamp(sel, 0, st.pieces.length - 1); const total = length();
     const grey = (id, label) => '<div class="ed-context" id="' + id + '" title="' + label + '"></div>';
-    lane.innerHTML = grey('ed-source-lead', 'Available source before the clip') + st.pieces.map((p, i) => '<div class="ed-piece' + (i === sel ? ' on' : '') + '" data-p="' + i + '" style="flex:' + (p.end - p.start) + ' 1 0"><div class="ed-film"></div><i class="ed-h l" data-h="' + i + ':start"></i><i class="ed-h r" data-h="' + i + ':end"></i><b>' + (p.end - p.start).toFixed(1) + 's</b></div>').join('') + grey('ed-source-trail', 'Available source after the clip') + '<div class="ed-ph" id="ed-ph"></div>';
+    lane.innerHTML = grey('ed-source-lead', 'Klipten önce kullanılabilir kaynak') + st.pieces.map((p, i) => '<div class="ed-piece' + (i === sel ? ' on' : '') + '" data-p="' + i + '" style="flex:' + (p.end - p.start) + ' 1 0"><div class="ed-film"></div><i class="ed-h l" data-h="' + i + ':start"></i><i class="ed-h r" data-h="' + i + ':end"></i><b>' + (p.end - p.start).toFixed(1) + 's</b></div>').join('') + grey('ed-source-trail', 'Klipten sonra kullanılabilir kaynak') + '<div class="ed-ph" id="ed-ph"></div>';
     const { lead, span } = syncContext();
     const r = rel(st.pieces); $('ed-capl').innerHTML = r.map(w => '<span style="left:' + (100 * (lead + w.start) / span) + '%;width:' + Math.max(0.4, 100 * (w.end - w.start) / span) + '%" title="' + esc(w.text) + '">' + esc(w.text) + '</span>').join('');
-    $('ed-tl-note').textContent = st.pieces.length + ' piece' + (st.pieces.length > 1 ? 's' : '') + ' · ' + total.toFixed(1) + ' s' + (fits(st.pieces, true) ? '' : ' ⚠ length');
+    $('ed-tl-note').textContent = st.pieces.length + ' parça · ' + total.toFixed(1) + ' s' + (fits(st.pieces, true) ? '' : ' ⚠ uzunluk');
     markPlayhead(); fillFilm();
   }
   function markPlayhead() {
@@ -296,14 +296,14 @@
   }
   function fits(ps, quiet) {
     const t = plen(ps), say = m => { if (!quiet) note(m); return false; };
-    if (ps.some(p => !(p.end - p.start >= 0.2) || p.start < 0 || p.end > st.base + 0.05)) return say('A piece must be at least 0.2 s and inside the saved video (' + st.base.toFixed(0) + ' s).');
-    if (t < 3 || t > 180) return say('The clip must be 3 to 180 seconds in total (now ' + t.toFixed(1) + ' s).');
-    if (ps.length > 16) return say('At most 16 pieces.');
+    if (ps.some(p => !(p.end - p.start >= 0.2) || p.start < 0 || p.end > st.base + 0.05)) return say('Bir parça en az 0.2 s olmalı ve kaydedilen videonun içinde olmalı (' + st.base.toFixed(0) + ' s).');
+    if (t < 3 || t > 180) return say('Klibin toplamı 3 ila 180 saniye olmalı (şu an ' + t.toFixed(1) + ' s).');
+    if (ps.length > 16) return say('En fazla 16 parça.');
     if (!quiet) note(''); return true;
   }
   function splitHere() {
     if (!st) return; const l = locate(vt), p = st.pieces[l.i];
-    if (!(l.src > p.start + 0.1 && l.src < p.end - 0.1)) { note('Move the playhead inside a piece first.'); return; }
+    if (!(l.src > p.start + 0.1 && l.src < p.end - 0.1)) { note('Önce oynatma imlecini bir parçanın içine taşı.'); return; }
     commit(() => { st.pieces.splice(l.i, 1, { start: p.start, end: l.src }, { start: l.src, end: p.end }); sel = l.i + 1; });
   }
   function snapTime(value, type) {
@@ -362,7 +362,7 @@
     if (act === 'left' && i > 0) { [next[i - 1], next[i]] = [next[i], next[i - 1]]; sel = i - 1; }
     else if (act === 'right' && i < next.length - 1) { [next[i + 1], next[i]] = [next[i], next[i + 1]]; sel = i + 1; }
     else if (act === 'dup') { next.splice(i + 1, 0, { ...next[i] }); sel = i + 1; }
-    else if (act === 'drop') { if (next.length < 2) { note('A clip needs at least one piece.'); return; } next.splice(i, 1); sel = Math.max(0, i - 1); }
+    else if (act === 'drop') { if (next.length < 2) { note('Bir klibin en az bir parçası olmalı.'); return; } next.splice(i, 1); sel = Math.max(0, i - 1); }
     else return;
     if (fits(next, false)) commit(() => { st.pieces = next; });
   }
@@ -371,47 +371,47 @@
   const chip = (attrs, label, on) => '<button type="button" class="ed-chip' + (on ? ' on' : '') + '" ' + attrs + '>' + label + '</button>';
   function swatches(key) {
     return '<div class="ed-sw">' + COLORS.map(c => '<i role="button" tabindex="0" class="ed-swatch' + ((st[key] || '').toUpperCase() === c ? ' on' : '') + '" data-color="' + key + ':' + c + '" style="background:' + c + '" aria-label="' + c + '"></i>').join('') +
-      '<input type="color" class="ed-cp" data-key="' + key + '" value="' + (st[key] || '#FFFFFF') + '" title="Any colour"></div>';
+      '<input type="color" class="ed-cp" data-key="' + key + '" value="' + (st[key] || '#FFFFFF') + '" title="Herhangi bir renk"></div>';
   }
-  const presetNote = () => { const n = PRESETS.find(p => p[0] === st.preset); if (!n) return '9:16 · 1080p · 30 fps · H.264.'; const l = length(); return n[1] + ': 9:16 · 1080p · 30 fps. ' + (l > n[2] ? '⚠ This clip is ' + Math.round(l) + ' s; limit ' + n[2] + ' s.' : 'Length fine (' + Math.round(l) + ' of ' + n[2] + ' s).'); };
+  const presetNote = () => { const n = PRESETS.find(p => p[0] === st.preset); if (!n) return '9:16 · 1080p · 30 fps · H.264.'; const l = length(); return n[1] + ': 9:16 · 1080p · 30 fps. ' + (l > n[2] ? '⚠ Bu klip ' + Math.round(l) + ' s; sınır ' + n[2] + ' s.' : 'Uzunluk uygun (' + Math.round(l) + ' / ' + n[2] + ' s).'); };
   function drawPane() {
     document.querySelectorAll('#ed-tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-    const pane = $('ed-pane'); if (!st) { pane.innerHTML = '<p class="muted">Pick a clip on the left.</p>'; return; }
+    const pane = $('ed-pane'); if (!st) { pane.innerHTML = '<p class="muted">Soldan bir klip seç.</p>'; return; }
     if (tab === 'captions') {
-      pane.innerHTML = '<label class="ed-chk"><input type="checkbox" data-key="captions"' + (st.captions ? ' checked' : '') + '> Captions on</label>' +
-        '<div class="ed-styles">' + Object.entries(STYLES).map(([k, [n, base, hi]]) => '<button type="button" class="ed-style' + (st.caption_style === k ? ' on' : '') + '" data-style="' + k + '"><span class="demo"><span style="' + base + '">YOUR </span><span style="' + base + ';' + hi + '">STORY</span></span><small>' + n + '</small></button>').join('') + '</div>' +
-        '<h4>Size</h4><div class="ed-row">' + SIZES.map(([n, v]) => chip('data-size="' + v + '"', n, Number(st.caption_size) === v)).join('') + chip('data-size=""', 'Auto', !st.caption_size) + '</div>' +
-        '<h4>Words per line</h4><div class="ed-row">' + [1, 2, 3, 4, 5, 6].map(n => chip('data-words="' + n + '"', n, Number(st.caption_max_words) === n)).join('') + '</div>' +
-        '<h4>Font</h4><div class="ed-row">' + chip('data-font=""', 'Auto', !st.caption_font) + FONTS.map(f => '<button type="button" class="ed-chip' + (st.caption_font === f ? ' on' : '') + '" data-font="' + f + '" style="font-family:\'' + f + '\'">Aa</button>').join('') + '</div>' +
-        '<h4>Text colour</h4>' + swatches('caption_color') + '<h4>Active word</h4>' + swatches('caption_active') + '<h4>Outline</h4>' + swatches('caption_outline') +
-        '<h4>Caption profiles</h4><div class="ed-row"><select id="ed-brand-profile" aria-label="Saved caption profile"><option value="">Choose saved profile</option>' +
+      pane.innerHTML = '<label class="ed-chk"><input type="checkbox" data-key="captions"' + (st.captions ? ' checked' : '') + '> Altyazılar açık</label>' +
+        '<div class="ed-styles">' + Object.entries(STYLES).map(([k, [n, base, hi]]) => '<button type="button" class="ed-style' + (st.caption_style === k ? ' on' : '') + '" data-style="' + k + '"><span class="demo"><span style="' + base + '">SENİN </span><span style="' + base + ';' + hi + '">HİKAYEN</span></span><small>' + n + '</small></button>').join('') + '</div>' +
+        '<h4>Boyut</h4><div class="ed-row">' + SIZES.map(([n, v]) => chip('data-size="' + v + '"', n, Number(st.caption_size) === v)).join('') + chip('data-size=""', 'Otomatik', !st.caption_size) + '</div>' +
+        '<h4>Satır başına kelime</h4><div class="ed-row">' + [1, 2, 3, 4, 5, 6].map(n => chip('data-words="' + n + '"', n, Number(st.caption_max_words) === n)).join('') + '</div>' +
+        '<h4>Yazı tipi</h4><div class="ed-row">' + chip('data-font=""', 'Otomatik', !st.caption_font) + FONTS.map(f => '<button type="button" class="ed-chip' + (st.caption_font === f ? ' on' : '') + '" data-font="' + f + '" style="font-family:\'' + f + '\'">Aa</button>').join('') + '</div>' +
+        '<h4>Metin rengi</h4>' + swatches('caption_color') + '<h4>Etkin kelime</h4>' + swatches('caption_active') + '<h4>Kontur</h4>' + swatches('caption_outline') +
+        '<h4>Altyazı profilleri</h4><div class="ed-row"><select id="ed-brand-profile" aria-label="Kaydedilmiş altyazı profili"><option value="">Kaydedilmiş profil seç</option>' +
         Object.keys(captionProfiles).map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('') + '</select></div>' +
-        '<div class="ed-row"><input type="text" id="ed-brand-name" maxlength="60" placeholder="Profile name" aria-label="Caption profile name"><button type="button" id="ed-brand-save" class="mini-btn">Save current look</button></div>' +
-        '<p class="muted">Tip: drag the captions on the preview to move them.</p>';
+        '<div class="ed-row"><input type="text" id="ed-brand-name" maxlength="60" placeholder="Profil adı" aria-label="Altyazı profili adı"><button type="button" id="ed-brand-save" class="mini-btn">Mevcut görünümü kaydet</button></div>' +
+        '<p class="muted">İpucu: taşımak için altyazıları önizlemede sürükle.</p>';
     } else if (tab === 'framing') {
-      pane.innerHTML = '<h4>Layout</h4><div class="ed-lays">' + LAYOUTS.map(([k, n]) => '<button type="button" class="ed-lay' + (st.layout === k ? ' on' : '') + '" data-layout="' + k + '">' + layoutSvg(k) + '<small>' + n + '</small></button>').join('') + '</div>' +
-        '<h4>Camera and game boxes: drag a box, drag its corner to resize</h4><div class="ed-framewrap"><canvas id="ed-frame" class="ed-frame"></canvas></div>' +
-        '<h4>Shape</h4><div class="ed-row">' + ASPECTS.map(([k, n]) => chip('data-aspect="' + k + '"', n, st.aspect === k)).join('') + '</div>' +
-        '<h4>Export for</h4><div class="ed-row">' + PRESETS.map(([k, n]) => chip('data-preset="' + k + '"', n, st.preset === k)).join('') + '</div><p class="muted">' + presetNote() + '</p>';
+      pane.innerHTML = '<h4>Düzen</h4><div class="ed-lays">' + LAYOUTS.map(([k, n]) => '<button type="button" class="ed-lay' + (st.layout === k ? ' on' : '') + '" data-layout="' + k + '">' + layoutSvg(k) + '<small>' + n + '</small></button>').join('') + '</div>' +
+        '<h4>Kamera ve oyun kutuları: kutuyu sürükle, boyutlandırmak için köşesini sürükle</h4><div class="ed-framewrap"><canvas id="ed-frame" class="ed-frame"></canvas></div>' +
+        '<h4>Şekil</h4><div class="ed-row">' + ASPECTS.map(([k, n]) => chip('data-aspect="' + k + '"', n, st.aspect === k)).join('') + '</div>' +
+        '<h4>Şunun için dışa aktar</h4><div class="ed-row">' + PRESETS.map(([k, n]) => chip('data-preset="' + k + '"', n, st.preset === k)).join('') + '</div><p class="muted">' + presetNote() + '</p>';
       drawFrame();
     } else if (tab === 'audio') {
-      pane.innerHTML = '<h4>Volume</h4><div class="ed-row">' + VOLUMES.map(([n, v]) => chip('data-vol="' + v + '"', (v === 0 ? '🔇 ' : '🔊 ') + n, st.voice_volume === v)).join('') + '</div>' +
-        '<label class="ed-chk"><input type="checkbox" data-key="fade_inout"' + (st.fade_inout ? ' checked' : '') + '> Fade in and out</label>';
+      pane.innerHTML = '<h4>Ses düzeyi</h4><div class="ed-row">' + VOLUMES.map(([n, v]) => chip('data-vol="' + v + '"', (v === 0 ? '🔇 ' : '🔊 ') + n, st.voice_volume === v)).join('') + '</div>' +
+        '<label class="ed-chk"><input type="checkbox" data-key="fade_inout"' + (st.fade_inout ? ' checked' : '') + '> Giriş ve çıkışta sönümle</label>';
     } else {
-      pane.innerHTML = '<h4>At the playhead</h4><div class="ed-row">' +
-        [['hit','Bass hit'],['sweep','Sweep'],['flash','Flash']].map(([value,label]) => chip('data-cue="' + value + '"',label,false)).join('') + '</div>' +
-        (st.effect_cues || []).map((cue,i) => '<div class="ed-row"><span>' + fmt(cue.at) + ' · ' + ({hit:'Bass hit',sweep:'Sweep',flash:'Flash'})[cue.kind] +
-          '</span><button type="button" class="mini-btn" data-delete-cue="' + i + '">Remove</button></div>').join('') +
-        '<h4>Look recipes</h4><div class="ed-row">' +
+      pane.innerHTML = '<h4>Oynatma imlecinde</h4><div class="ed-row">' +
+        [['hit','Bas vuruşu'],['sweep','Süpürme'],['flash','Flaş']].map(([value,label]) => chip('data-cue="' + value + '"',label,false)).join('') + '</div>' +
+        (st.effect_cues || []).map((cue,i) => '<div class="ed-row"><span>' + fmt(cue.at) + ' · ' + ({hit:'Bas vuruşu',sweep:'Süpürme',flash:'Flaş'})[cue.kind] +
+          '</span><button type="button" class="mini-btn" data-delete-cue="' + i + '">Kaldır</button></div>').join('') +
+        '<h4>Görünüm tarifleri</h4><div class="ed-row">' +
         Object.entries(RECIPES).map(([value,recipe]) => chip('data-recipe="' + value + '"',recipe.label,st.recipe === value)).join('') + '</div>' +
-        '<label class="ed-chk"><input type="checkbox" data-key="clip_progress"' + (st.clip_progress ? ' checked' : '') + '> Clip progress bar</label>' +
-        '<label class="ed-chk"><input type="checkbox" data-key="loop_end"' + (st.loop_end ? ' checked' : '') + '> Blend the ending into the opening frame</label>' +
-        '<h4>Censor spoken words</h4><div class="ed-row">' + [['off','Off'],['mute','Mute'],['bleep','Bleep'],['bar','Mute + bar'],['blur','Mute + blur']].map(([value,label]) => chip('data-censor="' + value + '"',label,(st.censor_mode || 'off') === value)).join('') + '</div>' +
-        '<label>Words to censor<input type="text" data-key="censor_words" maxlength="1000" placeholder="Separate words with commas" value="' + esc(st.censor_words) + '"></label>' +
-        '<h4>Heading</h4><label class="ed-chk"><input type="checkbox" data-key="hook_enabled"' + (st.hook_enabled ? ' checked' : '') + '> Opening heading</label>' +
-        '<input type="text" data-key="hook" maxlength="65" value="' + esc(st.hook) + '" placeholder="Opening line" class="ed-text">' +
+        '<label class="ed-chk"><input type="checkbox" data-key="clip_progress"' + (st.clip_progress ? ' checked' : '') + '> Klip ilerleme çubuğu</label>' +
+        '<label class="ed-chk"><input type="checkbox" data-key="loop_end"' + (st.loop_end ? ' checked' : '') + '> Bitişi açılış karesiyle kaynaştır</label>' +
+        '<h4>Söylenen kelimeleri sansürle</h4><div class="ed-row">' + [['off','Kapalı'],['mute','Sessize al'],['bleep','Bip'],['bar','Sessiz + çubuk'],['blur','Sessiz + bulanık']].map(([value,label]) => chip('data-censor="' + value + '"',label,(st.censor_mode || 'off') === value)).join('') + '</div>' +
+        '<label>Sansürlenecek kelimeler<input type="text" data-key="censor_words" maxlength="1000" placeholder="Kelimeleri virgülle ayır" value="' + esc(st.censor_words) + '"></label>' +
+        '<h4>Başlık</h4><label class="ed-chk"><input type="checkbox" data-key="hook_enabled"' + (st.hook_enabled ? ' checked' : '') + '> Açılış başlığı</label>' +
+        '<input type="text" data-key="hook" maxlength="65" value="' + esc(st.hook) + '" placeholder="Açılış cümlesi" class="ed-text">' +
         '<div class="ed-row">' + HOOKS.map(([k, n]) => chip('data-hook="' + k + '"', n, st.hook_style === k)).join('') + '</div>' +
-        '<h4>Camera look</h4><div class="ed-row">' + LOOKS.map(([n, b, c, s, k]) => chip('data-look="' + [b, c, s, k].join(',') + '"', n, st.cam_brightness === b && st.cam_contrast === c && st.cam_saturation === s && st.cam_clarity === k)).join('') + '</div>';
+        '<h4>Kamera görünümü</h4><div class="ed-row">' + LOOKS.map(([n, b, c, s, k]) => chip('data-look="' + [b, c, s, k].join(',') + '"', n, st.cam_brightness === b && st.cam_contrast === c && st.cam_saturation === s && st.cam_clarity === k)).join('') + '</div>';
     }
   }
 
@@ -455,7 +455,7 @@
     else if ((b = q('[data-vol]'))) commit(() => { st.voice_volume = Number(b.dataset.vol); });
     else if ((b = q('[data-censor]'))) commit(() => { st.censor_mode = b.dataset.censor; });
     else if ((b = q('[data-cue]'))) {
-      if ((st.effect_cues || []).length >= 16) { note('At most 16 effects per clip.'); return; }
+      if ((st.effect_cues || []).length >= 16) { note('Klip başına en fazla 16 efekt.'); return; }
       const at = Number(Math.min(vt,Math.max(0,length()-.05)).toFixed(3));
       commit(() => { st.effect_cues = [...(st.effect_cues || []),{ kind:b.dataset.cue,at }]; });
     }
@@ -478,7 +478,7 @@
       const profile = Object.hasOwn(captionProfiles, t.value) ? captionProfiles[t.value] : null;
       if (profile) {
         commit(() => { for (const key of CAPTION_BRAND_KEYS) st[key] = profile[key] || ''; });
-        note('Caption profile applied.');
+        note('Altyazı profili uygulandı.');
       }
       return;
     }
@@ -492,8 +492,8 @@
   let gloss = [];
   function drawGloss() {
     const box = $('ed-gloss'); if (!box) return;
-    box.innerHTML = gloss.length ? gloss.map(g => '<span class="gl"><s>' + esc(g.from) + '</s><i>→</i><b>' + esc(g.to) + '</b><button type="button" data-glrm="' + esc(g.from) + '" title="Stop fixing this word">✕</button></span>').join('')
-      : '<p class="muted">No words yet. Change a word in the transcript and press <b>Always fix</b>, or add one here.</p>';
+    box.innerHTML = gloss.length ? gloss.map(g => '<span class="gl"><s>' + esc(g.from) + '</s><i>→</i><b>' + esc(g.to) + '</b><button type="button" data-glrm="' + esc(g.from) + '" title="Bu kelimeyi düzeltmeyi bırak">✕</button></span>').join('')
+      : '<p class="muted">Henüz kelime yok. Metin dökümünde bir kelimeyi değiştirip <b>Her zaman düzelt</b>\'e bas ya da buradan ekle.</p>';
   }
   async function loadGloss() { try { gloss = (await req('/glossary')).words || []; } catch (e) { gloss = []; } drawGloss(); }
   async function saveGloss(from, to) {
@@ -504,8 +504,8 @@
     const from = strip(oldText), to = strip(newText), a = $('ed-fixask'); if (!a || !from || !to || from === to) return;
     const same = st.words.filter(w => strip(w.text).toLowerCase() === from.toLowerCase()).length;
     a.hidden = false; a.dataset.from = from; a.dataset.to = to;
-    a.innerHTML = '<span>Always write <s>' + esc(from) + '</s> as <b>' + esc(to) + '</b>?' + (same ? ' <small>(' + same + ' more in this clip)</small>' : '') + '</span>' +
-      '<button type="button" class="mini-btn hot" data-fix="always">Always fix</button><button type="button" class="mini-btn" data-fix="once">Only here</button>';
+    a.innerHTML = '<span>Her zaman <s>' + esc(from) + '</s> yerine <b>' + esc(to) + '</b> mu yazılsın?' + (same ? ' <small>(bu klipte ' + same + ' tane daha)</small>' : '') + '</span>' +
+      '<button type="button" class="mini-btn hot" data-fix="always">Her zaman düzelt</button><button type="button" class="mini-btn" data-fix="once">Sadece burada</button>';
   }
   async function fixAnswer(kind) {
     const a = $('ed-fixask'), from = a.dataset.from, to = a.dataset.to; a.hidden = true; if (kind !== 'always') return;
@@ -539,12 +539,12 @@
   function drawTranscript() {
     const box = $('ed-words'); if (!st) { box.innerHTML = ''; return; }
     const rw = rel(st.pieces);
-    box.innerHTML = rw.length ? rw.map(w => '<span class="w"><button type="button" class="seek" data-seek="' + w.start.toFixed(2) + '" title="Jump here">▸</button><input value="' + esc(w.text) + '" data-word="' + w.i + '" size="' + Math.max(2, w.text.length) + '" aria-label="Word"><button type="button" class="del" data-del="' + w.i + '" title="Remove caption word only">✕</button><button type="button" class="cut-word" data-cut-word="' + w.i + '" data-piece="' + w.piece + '" title="Cut this word from the video" aria-label="Cut ' + esc(w.text) + ' from video">✂</button></span>').join('') : '<p class="muted">This clip has no saved transcript.</p>';
+    box.innerHTML = rw.length ? rw.map(w => '<span class="w"><button type="button" class="seek" data-seek="' + w.start.toFixed(2) + '" title="Buraya atla">▸</button><input value="' + esc(w.text) + '" data-word="' + w.i + '" size="' + Math.max(2, w.text.length) + '" aria-label="Kelime"><button type="button" class="del" data-del="' + w.i + '" title="Yalnızca altyazı kelimesini kaldır">✕</button><button type="button" class="cut-word" data-cut-word="' + w.i + '" data-piece="' + w.piece + '" title="Bu kelimeyi videodan kes" aria-label="' + esc(w.text) + ' kelimesini videodan kes">✂</button></span>').join('') : '<p class="muted">Bu klibin kaydedilmiş metin dökümü yok.</p>';
   }
 
   function updateButtons() {
     $('ed-undo').disabled = !undo.length; $('ed-redo').disabled = !redo.length;
-    $('ed-reset').disabled = !dirty(); $('ed-export').disabled = !dirty(); $('ed-export').textContent = dirty() ? 'Export changes' : 'No changes yet';
+    $('ed-reset').disabled = !dirty(); $('ed-export').disabled = !dirty(); $('ed-export').textContent = dirty() ? 'Değişiklikleri dışa aktar' : 'Henüz değişiklik yok';
     const tracks = $('ed-export-tracks');
     tracks.hidden = !info || ['blur', 'fill', 'game'].includes(info.settings?.layout || 'blur');
     $('ed-reaction-gif').disabled = !file;
@@ -553,16 +553,16 @@
   async function exportTracks() {
     if (!file) return;
     const button = $('ed-export-tracks');
-    if (dirty()) { note('Export your changes first to include them in the editing tracks.'); return; }
+    if (dirty()) { note('Değişikliklerin düzenleme izlerine dahil olması için önce dışa aktar.'); return; }
     button.disabled = true;
-    note('Preparing gameplay, facecam and XML…');
+    note('Oynanış, facecam ve XML hazırlanıyor…');
     try {
       const result = await req('/editor-export', { file });
       const download = document.createElement('a');
       download.href = result.download;
       download.download = 'NeonClipping-editing-tracks.zip';
       download.click();
-      note('Editing tracks ready. Extract the ZIP and import the XML.');
+      note('Düzenleme izleri hazır. ZIP\'i çıkar ve XML\'i içe aktar.');
     } catch (error) {
       note(error.message);
     } finally {
@@ -577,11 +577,11 @@
     const cut = JSON.stringify(o.pieces) !== JSON.stringify(st.pieces);
     const cues = (st.effect_cues || []).filter(cue => cue.at < length());
     if (JSON.stringify(o.effect_cues || []) !== JSON.stringify(cues)) {
-      if (scope === 'video') { note('Place timed effects on one clip at a time.'); return; }
+      if (scope === 'video') { note('Zamanlı efektleri her seferinde tek bir klibe yerleştir.'); return; }
       changes.effect_cues = cues;
     }
     if (cut || JSON.stringify(o.words) !== JSON.stringify(st.words)) {
-      if (scope === 'video') { note('Transcript edits and cutting work on one clip at a time. Pick "Only this clip".'); return; }
+      if (scope === 'video') { note('Metin dökümü düzenlemeleri ve kesme her seferinde tek klip için çalışır. "Sadece bu klip"i seç.'); return; }
       body.words = rel(st.pieces).map(w => ({ start: Number(w.start.toFixed(3)), end: Number(w.end.toFixed(3)), text: w.text }));
       if (cut) body.segments = st.pieces;
     }
@@ -589,13 +589,13 @@
     try {
       const { job, clips: n } = await req('/clips/reedit', body);
       for (;;) {
-        note('Exporting ' + n + ' clip(s)…'); await new Promise(r => setTimeout(r, 1500));
+        note(n + ' klip dışa aktarılıyor…'); await new Promise(r => setTimeout(r, 1500));
         const r = await req('/status/' + job);
-        if (r.status === 'error') throw new Error(r.error || 'Export failed');
+        if (r.status === 'error') throw new Error(r.error || 'Dışa aktarma başarısız oldu');
         if (r.status === 'done') {
           try { localStorage.removeItem(draftKey()); } catch (e) { /* ignore */ }
           const first = (r.clips || []).find(c => c.previous === file) || (r.clips || [])[0];
-          note('Done. The new version replaced the old one.');
+          note('Bitti. Yeni sürüm eskisinin yerini aldı.');
           if (typeof refreshLibrary === 'function') refreshLibrary().catch(() => {});
           original = null; await openClip(first ? first.file || first.id || file : file); return;
         }
@@ -610,12 +610,12 @@
   }
   async function saveCaptionProfile() {
     const name = $('ed-brand-name').value.trim();
-    if (!name) { note('Enter a caption profile name.'); return; }
+    if (!name) { note('Bir altyazı profili adı gir.'); return; }
     const settings = Object.fromEntries(CAPTION_BRAND_KEYS.filter(key => st[key]).map(key => [key, st[key]]));
     try {
       await req('/brands', { name, settings });
       await loadCaptionProfiles();
-      note('Caption profile saved.');
+      note('Altyazı profili kaydedildi.');
     } catch (error) {
       note(error.message);
     }
@@ -629,7 +629,7 @@
   function init() {
     if ($('clip-editor-view')) return; const nav = document.querySelector('[data-view=library]'); if (!nav) return;
     build();
-    const btn = document.createElement('button'); btn.className = 'nav'; btn.type = 'button'; btn.id = 'nav-clip-editor'; btn.innerHTML = '✎ &nbsp; Editor'; nav.after(btn);
+    const btn = document.createElement('button'); btn.className = 'nav'; btn.type = 'button'; btn.id = 'nav-clip-editor'; btn.innerHTML = '✎ &nbsp; Editör'; nav.after(btn);
     const views = ['editor-view', 'library-view', 'youtube-view', 'creators-view', 'clip-editor-view'];
     btn.onclick = () => { document.querySelectorAll('.nav').forEach(x => x.classList.toggle('active', x === btn)); views.forEach(v => { const el = $(v); if (el) el.hidden = v !== 'clip-editor-view'; }); show(); };
     document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { $('clip-editor-view').hidden = true; btn.classList.remove('active'); if (playing) togglePlay(); }));

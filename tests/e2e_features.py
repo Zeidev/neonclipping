@@ -89,7 +89,7 @@ def run():
     st, parts = api('/ai/parts', {'url': YT_HINDI, 'parts': 5, 'per_part': 3}, timeout=120)
     R.check(G, 'AI parts: 2-hour video split into the requested 5 parts', lambda: (st == 200 and len(parts['parts']) == 5, parts if st != 200 else len(parts['parts'])))
     if st == 200:
-        R.check(G, 'AI parts: every part has lines and a complete prompt', lambda: (all(p['lines'] > 20 and 'TRANSCRIPT:' in p['prompt'] and 'ONLY a JSON array' in p['prompt'] for p in parts['parts']),
+        R.check(G, 'AI parts: every part has lines and a complete prompt', lambda: (all(p['lines'] > 20 and 'TRANSKRİPT:' in p['prompt'] and 'YALNIZCA bir JSON dizisi' in p['prompt'] for p in parts['parts']),
                                                                                   [(p['label'], p['lines'], p['chars']) for p in parts['parts']]))
         R.check(G, 'AI parts: part prompts stay small enough to paste (< 60k characters)', lambda: (max(p['chars'] for p in parts['parts']) < 60000, max(p['chars'] for p in parts['parts'])))
         R.check(G, 'AI parts: the first prompt contains real transcript text with timestamps', lambda: ('[00:' in parts['parts'][0]['prompt'], parts['parts'][0]['prompt'][-200:]))

@@ -71,21 +71,21 @@ def _safe_target(root, rel):
     base = Path(root).resolve()
     target = (base / rel).resolve()
     if base != target and base not in target.parents:
-        raise ValueError('unsafe path in update')
+        raise ValueError('güncellemede güvensiz yol')
     return target
 
 
 def _install(root, sha):
     root = Path(root)
-    _set(stage='Downloading the new version...', error='', running=True, done=False)
+    _set(stage='Yeni sürüm indiriliyor...', error='', running=True, done=False)
     with _request(ZIP, 60) as r:
         raw = r.read(300 * 1024 * 1024)
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         names = z.namelist()
         prefix = names[0].split('/')[0] + '/'
         if prefix + 'app.py' not in names:
-            raise RuntimeError('The download does not look like NeonClipping (app.py missing).')
-        _set(stage='Installing files...')
+            raise RuntimeError('İndirilen şey NeonClipping gibi görünmüyor (app.py eksik).')
+        _set(stage='Dosyalar kuruluyor...')
         backup = root / '.update-backup'
         if backup.exists():
             shutil.rmtree(backup, ignore_errors=True)
@@ -104,13 +104,13 @@ def _install(root, sha):
             target.write_bytes(z.read(name))
     new_req = req_file.read_text(encoding='utf-8') if req_file.exists() else ''
     if new_req != old_req:
-        _set(stage='Updating Python packages (a few minutes)...')
+        _set(stage='Python paketleri güncelleniyor (birkaç dakika)...')
         r = subprocess.run([sys.executable, '-m', 'pip', 'install', '-r', str(req_file), '--quiet', '--disable-pip-version-check'],
                            capture_output=True, text=True, timeout=1800, cwd=str(root))
         if r.returncode:
-            raise RuntimeError('Packages could not be installed: ' + (r.stderr or r.stdout)[-300:])
+            raise RuntimeError('Paketler kurulamadı: ' + (r.stderr or r.stdout)[-300:])
     (root / '.neon_version').write_text(sha, encoding='utf-8')
-    _set(stage='Restarting NeonClipping...', done=True)
+    _set(stage='NeonClipping yeniden başlatılıyor...', done=True)
 
 
 def restart(root):
@@ -132,18 +132,18 @@ def apply(root, busy_fn):
     """Start the update in the background. Returns (ok, message)."""
     root = Path(root)
     if is_checkout(root):
-        return False, 'This is a git checkout. Update it with git pull.'
+        return False, 'Bu bir git kopyası. git pull ile güncelle.'
     with _lock:
         if _state['running']:
-            return False, 'An update is already running.'
+            return False, 'Bir güncelleme zaten çalışıyor.'
         if busy_fn():
-            return False, 'Finish or stop the running clip jobs first, then update.'
+            return False, 'Önce çalışan klip işlerini bitir ya da durdur, sonra güncelle.'
         sha = latest(True)
         if not sha:
-            return False, 'Could not reach GitHub. Check your internet and try again.'
+            return False, 'GitHub\'a ulaşılamadı. İnternetini kontrol edip tekrar dene.'
         if sha == current(root):
-            return False, 'You already have the newest version.'
-        _set(running=True, done=False, error='', stage='Starting...')
+            return False, 'Zaten en yeni sürüme sahipsin.'
+        _set(running=True, done=False, error='', stage='Başlatılıyor...')
 
     def work():
         try:
@@ -152,4 +152,4 @@ def apply(root, busy_fn):
         except Exception as error:      # noqa: BLE001
             _set(running=False, done=False, error=str(error)[-300:], stage='')
     threading.Thread(target=work, daemon=True).start()
-    return True, 'Updating...'
+    return True, 'Güncelleniyor...'

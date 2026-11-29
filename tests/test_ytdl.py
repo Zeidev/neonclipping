@@ -111,7 +111,7 @@ class Ladder(unittest.TestCase):
         FakeYT.rule = staticmethod(lambda o: (_ for _ in ()).throw(Exception(BOT)))
         with self.assertRaises(RuntimeError) as c:
             ytdl.YDL({}).download(['u'])
-        self.assertIn('Upload video', str(c.exception))
+        self.assertIn('Video yükle', str(c.exception))
         self.assertIn('NEONCLIPPING_COOKIES_BROWSER', str(c.exception))
         self.assertNotIn('--cookies-from-browser', str(c.exception))
 

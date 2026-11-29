@@ -6,7 +6,7 @@
   async function api(path, body) {
     const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.detail || 'Request failed');
+    if (!r.ok) throw new Error(j.detail || 'İstek başarısız oldu');
     return j;
   }
 
@@ -20,55 +20,55 @@
     card.type = 'button';
     card.id = 'side-storage';
     card.className = 'side-card';
-    card.innerHTML = '<span class="sc-title">▤ Storage</span><span class="sc-line" id="side-storage-line">checking…</span><span class="sc-bar"><i id="side-storage-bar"></i></span>';
+    card.innerHTML = '<span class="sc-title">▤ Depolama</span><span class="sc-line" id="side-storage-line">kontrol ediliyor…</span><span class="sc-bar"><i id="side-storage-bar"></i></span>';
     if (anchor) anchor.before(card); else side.append(card);
 
     const dlg = document.createElement('dialog');
     dlg.id = 'storage-dialog';
-    dlg.innerHTML = '<div class="sd-head"><b>Storage</b><button type="button" id="sd-close" class="mini-btn">Close</button></div>' +
-      '<div id="sd-body" class="sd-body">Loading…</div>';
+    dlg.innerHTML = '<div class="sd-head"><b>Depolama</b><button type="button" id="sd-close" class="mini-btn">Kapat</button></div>' +
+      '<div id="sd-body" class="sd-body">Yükleniyor…</div>';
     document.body.append(dlg);
     $('sd-close').onclick = () => dlg.close();
     card.onclick = () => { dlg.showModal(); render(); };
 
     const ACTIONS = [
-      ['temp', 'Clean temporary files', 'Unfinished downloads, temporary audio and previews. Safe: they are created again when needed.', false],
-      ['recordings', 'Delete live recordings', 'The big recordings made while live clipping. Clips already cut from them are kept.', false],
-      ['orphans', 'Delete unused source videos', 'Downloaded or uploaded videos that no finished clip uses.', false],
-      ['sources', 'Delete source videos of finished clips', 'Your clips stay, but you can no longer re-edit them from the saved source.', true],
+      ['temp', 'Geçici dosyaları temizle', 'Tamamlanmamış indirmeler, geçici ses dosyaları ve önizlemeler. Güvenli: gerektiğinde yeniden oluşturulur.', false],
+      ['recordings', 'Canlı kayıtları sil', 'Canlı klip alırken oluşan büyük kayıtlar. Bunlardan kesilmiş klipler korunur.', false],
+      ['orphans', 'Kullanılmayan kaynak videoları sil', 'Hiçbir tamamlanmış klipin kullanmadığı indirilmiş veya yüklenmiş videolar.', false],
+      ['sources', 'Tamamlanmış kliplerin kaynak videolarını sil', 'Kliplerin kalır ama artık kaydedilmiş kaynaktan yeniden düzenleyemezsin.', true],
     ];
 
     async function line() {
       try {
         const s = await api('/storage');
-        $('side-storage-line').textContent = gb(s.total) + ' used · ' + gb(s.free) + ' free';
+        $('side-storage-line').textContent = gb(s.total) + ' kullanılıyor · ' + gb(s.free) + ' boş';
         const pct = Math.min(100, Math.round(100 * (s.disk_total - s.free) / s.disk_total));
         $('side-storage-bar').style.width = pct + '%';
         card.classList.toggle('low', s.free < 5 * 1073741824);
         return s;
-      } catch (e) { $('side-storage-line').textContent = 'unavailable'; return null; }
+      } catch (e) { $('side-storage-line').textContent = 'kullanılamıyor'; return null; }
     }
 
     async function render() {
       const s = await line();
-      if (!s) { $('sd-body').textContent = 'Storage information is not available.'; return; }
+      if (!s) { $('sd-body').textContent = 'Depolama bilgisi kullanılamıyor.'; return; }
       const rows = ACTIONS.map(([key, title, why, warn]) => {
         const a = s.actions[key] || { count: 0, bytes: 0 };
         return '<div class="sd-row"><div><b>' + esc(title) + '</b><small>' + esc(why) + '</small></div>' +
-          '<button type="button" class="' + (warn ? 'mini-btn warn' : 'mini-btn') + '" data-clean="' + key + '"' + (a.count ? '' : ' disabled') + (s.busy ? ' title="A job is running"' : '') + '>' +
-          (a.count ? 'Free ' + gb(a.bytes) + ' (' + a.count + ')' : 'Nothing to clean') + '</button></div>';
+          '<button type="button" class="' + (warn ? 'mini-btn warn' : 'mini-btn') + '" data-clean="' + key + '"' + (a.count ? '' : ' disabled') + (s.busy ? ' title="Bir iş çalışıyor"' : '') + '>' +
+          (a.count ? 'Boşalt ' + gb(a.bytes) + ' (' + a.count + ')' : 'Temizlenecek bir şey yok') + '</button></div>';
       }).join('');
       $('sd-body').innerHTML =
-        '<div class="sd-summary"><div><b>' + gb(s.total) + '</b><small>used by NeonClipping</small></div><div><b>' + gb(s.free) + '</b><small>free on this drive</small></div>' +
-        '<div><b>' + s.clips.count + ' clips</b><small>' + gb(s.clips.bytes) + '</small></div><div><b>' + gb(s.models) + '</b><small>AI models</small></div></div>' +
-        (s.busy ? '<p class="sd-warn">A job is running. Clean-up is paused until it finishes.</p>' : '') +
+        '<div class="sd-summary"><div><b>' + gb(s.total) + '</b><small>NeonClipping tarafından kullanılıyor</small></div><div><b>' + gb(s.free) + '</b><small>bu sürücüde boş</small></div>' +
+        '<div><b>' + s.clips.count + ' klip</b><small>' + gb(s.clips.bytes) + '</small></div><div><b>' + gb(s.models) + '</b><small>Yapay zekâ modelleri</small></div></div>' +
+        (s.busy ? '<p class="sd-warn">Bir iş çalışıyor. Temizlik, iş bitene kadar duraklatıldı.</p>' : '') +
         rows +
-        '<div class="sd-row"><div><b>Delete old clips</b><small>Removes finished clips (video, captions, cover) older than the days you choose. This cannot be undone. Download the ones you want first.</small></div>' +
-        '<div class="sd-inline"><input type="number" id="sd-days" min="1" max="3650" value="30" aria-label="Days"><span>days</span><button type="button" class="mini-btn warn" id="sd-old">Check</button></div></div>' +
-        '<div class="sd-row"><div><b>Open the folder</b><small>Show your clips and downloads in the file explorer.</small></div><button type="button" class="mini-btn" id="sd-open">Open folder</button></div>' +
-        '<div class="sd-folder"><b>Where NeonClipping saves its files</b><small id="sd-current">' + esc(s.folder) + (s.configured ? '' : ' (default)') + '</small>' +
-        '<div class="sd-inline"><input type="text" id="sd-path" placeholder="D:\\NeonClippingData" value="' + esc(s.configured || '') + '" aria-label="Data folder"><button type="button" class="mini-btn" id="sd-folder-save">Save and restart</button></div>' +
-        '<small>Use a drive with more free space. NeonClipping restarts to use it. Files already saved stay in the old folder, so delete them above first or copy that folder yourself. Leave empty to go back to the default.</small></div>' +
+        '<div class="sd-row"><div><b>Eski klipleri sil</b><small>Seçtiğin günden eski tamamlanmış klipleri (video, altyazı, kapak) siler. Bu işlem geri alınamaz. Önce saklamak istediklerini indir.</small></div>' +
+        '<div class="sd-inline"><input type="number" id="sd-days" min="1" max="3650" value="30" aria-label="Gün"><span>gün</span><button type="button" class="mini-btn warn" id="sd-old">Kontrol et</button></div></div>' +
+        '<div class="sd-row"><div><b>Klasörü aç</b><small>Kliplerini ve indirmelerini dosya gezgininde göster.</small></div><button type="button" class="mini-btn" id="sd-open">Klasörü aç</button></div>' +
+        '<div class="sd-folder"><b>NeonClipping dosyalarını nereye kaydediyor</b><small id="sd-current">' + esc(s.folder) + (s.configured ? '' : ' (varsayılan)') + '</small>' +
+        '<div class="sd-inline"><input type="text" id="sd-path" placeholder="D:\\NeonClippingData" value="' + esc(s.configured || '') + '" aria-label="Veri klasörü"><button type="button" class="mini-btn" id="sd-folder-save">Kaydet ve yeniden başlat</button></div>' +
+        '<small>Daha fazla boş alanı olan bir sürücü seç. NeonClipping onu kullanmak için yeniden başlar. Zaten kaydedilmiş dosyalar eski klasörde kalır; bu yüzden önce yukarıdan onları sil ya da o klasörü kendin kopyala. Varsayılana dönmek için boş bırak.</small></div>' +
         '<p id="sd-msg" class="sd-msg" role="status"></p>';
     }
 
@@ -79,11 +79,11 @@
         const key = clean.dataset.clean;
         try {
           const p = await api('/storage/plan?action=' + key);
-          if (!p.count) { msg('Nothing to clean.'); return; }
-          const extra = key === 'sources' ? '\n\nYou will not be able to re-edit those clips afterwards.' : '';
-          if (!confirm('Delete ' + p.count + ' item(s) and free ' + gb(p.bytes) + '?' + extra)) return;
+          if (!p.count) { msg('Temizlenecek bir şey yok.'); return; }
+          const extra = key === 'sources' ? '\n\nBundan sonra bu klipleri yeniden düzenleyemeyeceksin.' : '';
+          if (!confirm('Sil ' + p.count + ' öğe ve ' + gb(p.bytes) + ' boşalt?' + extra)) return;
           const r = await api('/storage/clean', { action: key, confirm: true });
-          msg('Freed ' + gb(r.freed) + ' (' + r.deleted + ' deleted' + (r.failed ? ', ' + r.failed + ' could not be removed' : '') + ').');
+          msg('Boşaltıldı: ' + gb(r.freed) + ' (' + r.deleted + ' silindi' + (r.failed ? ', ' + r.failed + ' silinemedi' : '') + ').');
           render();
         } catch (err) { msg(err.message); }
         return;
@@ -92,10 +92,10 @@
         try {
           const days = Math.max(1, parseInt($('sd-days').value, 10) || 30);
           const p = await api('/storage/plan?action=old_clips&days=' + days);
-          if (!p.count) { msg('No clips older than ' + days + ' days.'); return; }
-          if (!confirm('Permanently delete the files of clips older than ' + days + ' days? That is ' + p.count + ' files and ' + gb(p.bytes) + '. This cannot be undone.')) return;
+          if (!p.count) { msg(days + ' günden eski klip yok.'); return; }
+          if (!confirm('Kalıcı olarak ' + days + ' günden eski kliplerin dosyaları silinsin mi? Bu ' + p.count + ' dosya ve ' + gb(p.bytes) + ' demek. Bu işlem geri alınamaz.')) return;
           const r = await api('/storage/clean', { action: 'old_clips', days, confirm: true });
-          msg('Freed ' + gb(r.freed) + ' (' + r.deleted + ' files).');
+          msg('Boşaltıldı: ' + gb(r.freed) + ' (' + r.deleted + ' dosya).');
           render();
         } catch (err) { msg(err.message); }
         return;
@@ -104,9 +104,9 @@
       if (e.target.id === 'sd-folder-save') {
         try {
           const path = $('sd-path').value.trim();
-          if (!confirm(path ? 'Save new files in ' + path + ' and restart NeonClipping now?' : 'Go back to the default folder and restart NeonClipping now?')) return;
+          if (!confirm(path ? 'Yeni dosyalar ' + path + ' klasörüne kaydedilsin ve NeonClipping şimdi yeniden başlatılsın mı?' : 'Varsayılan klasöre dönülsün ve NeonClipping şimdi yeniden başlatılsın mı?')) return;
           await api('/storage/folder', { path, restart: true });
-          msg('Restarting… this page reloads by itself.');
+          msg('Yeniden başlatılıyor… bu sayfa kendi kendine yenilenir.');
           for (let i = 0; i < 90; i++) {
             await new Promise(r => setTimeout(r, 2000));
             try { const h = await fetch('/healthz'); if (h.ok && i > 2) { location.reload(); return; } } catch (err) { /* still restarting */ }
@@ -123,16 +123,16 @@
     ver.type = 'button';
     ver.id = 'side-version';
     ver.className = 'side-card';
-    ver.innerHTML = '<span class="sc-title">⟳ Updates</span><span class="sc-line" id="side-version-line">checking…</span>';
+    ver.innerHTML = '<span class="sc-title">⟳ Güncellemeler</span><span class="sc-line" id="side-version-line">kontrol ediliyor…</span>';
     (card.after ? card : side).after(ver);
     async function versionLine(force) {
       try {
         const u = await api('/update/status');
         const line = $('side-version-line');
-        if (u.checkout) line.textContent = 'Developer copy (update with git)';
-        else if (u.available) { line.textContent = 'New version ready'; ver.classList.add('low'); }
-        else line.textContent = 'Up to date' + (u.current ? ' · ' + u.current : '');
-      } catch (e) { $('side-version-line').textContent = 'Could not check'; }
+        if (u.checkout) line.textContent = 'Geliştirici sürümü (git ile güncelle)';
+        else if (u.available) { line.textContent = 'Yeni sürüm hazır'; ver.classList.add('low'); }
+        else line.textContent = 'Güncel' + (u.current ? ' · ' + u.current : '');
+      } catch (e) { $('side-version-line').textContent = 'Kontrol edilemedi'; }
     }
     ver.onclick = () => { const bar = $('update-bar'); if (bar && !bar.hidden) bar.scrollIntoView({ block: 'center', behavior: 'smooth' }); else versionLine(); };
     versionLine();
@@ -147,7 +147,7 @@
       sup.classList.add('collapsed');
       const label = () => {
         const n = sup.querySelectorAll('.supporter').length;
-        toggle.innerHTML = '<span>♥ Supporters' + (n ? ' (' + n + ')' : '') + '</span><span class="chev">' + (sup.classList.contains('collapsed') ? '▸' : '▾') + '</span>';
+        toggle.innerHTML = '<span>♥ Destekçiler' + (n ? ' (' + n + ')' : '') + '</span><span class="chev">' + (sup.classList.contains('collapsed') ? '▸' : '▾') + '</span>';
         toggle.hidden = sup.hidden;
       };
       toggle.onclick = () => { sup.classList.toggle('collapsed'); label(); };

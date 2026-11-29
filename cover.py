@@ -50,7 +50,7 @@ def make(data, job, title='', hook='', hook_visible=0.0):
     if out.exists():
         return out
     if not clip.exists():
-        raise FileNotFoundError('clip is missing')
+        raise FileNotFoundError('klip eksik')
     width, height, duration = _probe(clip)
     t = frame_time(duration)
     text = ' '.join(str(title or hook or '').split())[:80]
@@ -71,7 +71,7 @@ def make(data, job, title='', hook='', hook_visible=0.0):
         r = subprocess.run(command + [str(out)], capture_output=True, text=True, timeout=60, cwd=str(data))
         if r.returncode or not out.exists():
             out.unlink(missing_ok=True)
-            raise RuntimeError('cover could not be made: ' + r.stderr[-200:])
+            raise RuntimeError('kapak oluşturulamadı: ' + r.stderr[-200:])
     finally:
         ass_file.unlink(missing_ok=True)
     return out

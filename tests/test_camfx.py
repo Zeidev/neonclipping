@@ -141,7 +141,7 @@ class Round4Tests(unittest.TestCase):
                 mock.patch('pathlib.Path.glob', return_value=[]):
             with self.assertRaises(RuntimeError) as c:
                 captions._turbo_spec()
-        self.assertIn('cannot be reached', str(c.exception))
+        self.assertIn('ulaşılamıyor', str(c.exception))
 
     def test_hf_timeouts_are_set_and_downloads_have_ffmpeg_timeout(self):
         import os, compat

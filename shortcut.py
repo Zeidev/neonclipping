@@ -54,7 +54,7 @@ def create():
             r = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', script], capture_output=True, text=True, timeout=30)
             if r.returncode == 0 and link.exists():
                 made.append(str(link))
-        return {'made': made, 'note': 'Desktop and Start Menu shortcuts made.' if made else 'Windows did not allow the shortcut.'}
+        return {'made': made, 'note': 'Masaüstü ve Başlat Menüsü kısayolları oluşturuldu.' if made else 'Windows kısayola izin vermedi.'}
     opener = ROOT / 'open.sh'
     _write(opener, OPEN_SH, 0o755)
     desk = Path.home() / 'Desktop'
@@ -63,19 +63,19 @@ def create():
         _write(cmd, f'#!/bin/sh\n"{opener}"\n', 0o755)
         made.append(str(cmd))
     elif desk.is_dir() or (Path.home() / '.local/share/applications').is_dir():
-        entry = ('[Desktop Entry]\nType=Application\nName=NeonClipping\nComment=Long video to captioned clips\n'
+        entry = ('[Desktop Entry]\nType=Application\nName=NeonClipping\nComment=Uzun videodan altyazılı kliplere\n'
                  f'Exec=sh "{opener}"\nTerminal=false\n')
         for place in (desk, Path.home() / '.local/share/applications'):
             if place.is_dir():
                 f = place / 'neonclipping.desktop'
                 _write(f, entry, 0o755)
                 made.append(str(f))
-    return {'made': made, 'note': 'Shortcut made.' if made else 'No Desktop folder found.'}
+    return {'made': made, 'note': 'Kısayol oluşturuldu.' if made else 'Masaüstü klasörü bulunamadı.'}
 
 
 def manifest():
     return {'name': 'NeonClipping', 'short_name': 'NeonClipping', 'start_url': '/', 'scope': '/', 'display': 'standalone',
-            'background_color': '#0b0912', 'theme_color': '#ff3d6e', 'description': 'Long video to captioned 9:16 clips, on your own PC.',
+            'background_color': '#0b0912', 'theme_color': '#ff3d6e', 'description': 'Kendi bilgisayarında uzun videodan altyazılı 9:16 klipler.',
             'icons': [{'src': '/phone-icon.svg', 'sizes': 'any', 'type': 'image/svg+xml', 'purpose': 'any'}]}
 
 
@@ -88,7 +88,7 @@ def attach(app):
         try:
             return create()
         except Exception as error:      # noqa: BLE001
-            raise HTTPException(500, 'Could not make the shortcut: ' + str(error)[:120])
+            raise HTTPException(500, 'Kısayol oluşturulamadı: ' + str(error)[:120])
 
     @app.get('/app.webmanifest')
     def app_manifest():

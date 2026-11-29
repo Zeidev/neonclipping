@@ -47,12 +47,12 @@ def check(state, seen, now, log, stall=STALL_SECONDS):
         if not entry[2] and now - entry[1] >= stall:
             entry[2] = True
             minutes = int((now - entry[1]) // 60)
-            step = str(row.get('stage') or row.get('message') or 'this step')
+            step = str(row.get('stage') or row.get('message') or 'bu adım')
             try:
                 log('stuck', f'No progress for {minutes} min at: {step}\n' + stacks())
             except Exception:       # noqa: BLE001
                 pass
-            note = f'{step} · no progress for {minutes} min. A slow PC can need this long; if it never moves, press Report a problem.'
+            note = f'{step} · {minutes} dakikadır ilerleme yok. Yavaş bir PC bu kadar sürebilir; hiç ilerlemiyorsa Sorun bildir\'e bas.'
             try:
                 row['stage'] = note
                 row['message'] = note

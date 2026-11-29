@@ -4,10 +4,10 @@
   const $ = id => document.getElementById(id);
   const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const get = async path => { const r = await fetch(path); if (!r.ok) throw new Error('x'); return r.json(); };
-  const STYLES = [['karaoke', 'Karaoke'], ['tiktok', 'TikTok'], ['pill', 'Pill'], ['oneword', 'One word'], ['cine', 'Cinematic'], ['boxed', 'Boxed'], ['outlined', 'Outlined'], ['comic', 'Comic'], ['gta', 'GTA Neon'], ['bold', 'Impact'], ['hormozi', 'Hormozi'], ['mrbeast', 'MrBeast'], ['clean', 'Clean']];
-  const LAYOUTS = [['stack', 'Face + game'], ['bottom', 'Game + face'], ['blur', 'Blurred'], ['fill', 'Fill'], ['game', 'Game only'], ['pip_tl', 'Cam ↖'], ['pip_tr', 'Cam ↗'], ['pip_bl', 'Cam ↙'], ['pip_br', 'Cam ↘'], ['circle', 'Circle'], ['side', 'Side by side']];
-  const HEADINGS = [['impact', 'Impact'], ['neon', 'Neon'], ['banner', 'Banner'], ['box', 'Box']];
-  const POS = [['Top', 520], ['Middle', 950], ['Bottom', 1450]];
+  const STYLES = [['karaoke', 'Karaoke'], ['tiktok', 'TikTok'], ['pill', 'Kapsül'], ['oneword', 'Tek kelime'], ['cine', 'Sinematik'], ['boxed', 'Kutulu'], ['outlined', 'Konturlu'], ['comic', 'Çizgi roman'], ['gta', 'GTA Neon'], ['bold', 'Impact'], ['hormozi', 'Hormozi'], ['mrbeast', 'MrBeast'], ['clean', 'Temiz']];
+  const LAYOUTS = [['stack', 'Yüz + oyun'], ['bottom', 'Oyun + yüz'], ['blur', 'Bulanık'], ['fill', 'Doldur'], ['game', 'Sadece oyun'], ['pip_tl', 'Kamera ↖'], ['pip_tr', 'Kamera ↗'], ['pip_bl', 'Kamera ↙'], ['pip_br', 'Kamera ↘'], ['circle', 'Daire'], ['side', 'Yan yana']];
+  const HEADINGS = [['impact', 'Impact'], ['neon', 'Neon'], ['banner', 'Bant'], ['box', 'Kutu']];
+  const POS = [['Üst', 520], ['Orta', 950], ['Alt', 1450]];
   const QUAL = [['720p', '720'], ['1080p', '1080'], ['4K', '2160']];
   const ASPECT = [['9:16', 'vertical'], ['1:1', 'square'], ['4:5', 'portrait'], ['3:4', 'threefour'], ['16:9', 'landscape']];
   let tab = 'caption', open = true;
@@ -36,19 +36,19 @@
     document.querySelectorAll('#rb-tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     if (tab === 'caption') {
       pane.innerHTML = '<div class="rb-styles">' + STYLES.map(([k, n]) => '<button type="button" class="rb-style' + (curStyle() === k ? ' on' : '') + '" data-style="' + k + '"><canvas width="132" height="46" data-demo="' + k + '"></canvas><small>' + n + '</small></button>').join('') + '</div>' +
-        '<h4>Position</h4><div class="rb-row">' + POS.map(([n, v]) => chip('data-pos="' + v + '"', n, Math.abs(Number(cur('caption-y')) - v) < 200 && !(v === 1450 && Number(cur('caption-y')) < 1200) && !(v === 520 && Number(cur('caption-y')) > 700))).join('') + '</div>' +
-        '<label class="rb-chk"><input type="checkbox" data-cb="captions"' + (cur('captions') ? ' checked' : '') + '> Captions on</label>';
-      pane.querySelectorAll('canvas[data-demo]').forEach(c => { const x = c.getContext('2d'); x.fillStyle = '#0a0a0f'; x.fillRect(0, 0, c.width, c.height); if (window.NeonCaption) window.NeonCaption.draw(x, { style: c.dataset.demo, words: ['YOUR', 'STORY'], active: 1, cx: c.width / 2, cy: c.height / 2, fs: 17, maxW: c.width - 10 }); });
+        '<h4>Konum</h4><div class="rb-row">' + POS.map(([n, v]) => chip('data-pos="' + v + '"', n, Math.abs(Number(cur('caption-y')) - v) < 200 && !(v === 1450 && Number(cur('caption-y')) < 1200) && !(v === 520 && Number(cur('caption-y')) > 700))).join('') + '</div>' +
+        '<label class="rb-chk"><input type="checkbox" data-cb="captions"' + (cur('captions') ? ' checked' : '') + '> Altyazılar açık</label>';
+      pane.querySelectorAll('canvas[data-demo]').forEach(c => { const x = c.getContext('2d'); x.fillStyle = '#0a0a0f'; x.fillRect(0, 0, c.width, c.height); if (window.NeonCaption) window.NeonCaption.draw(x, { style: c.dataset.demo, words: ['SENİN', 'HİKÂYEN'], active: 1, cx: c.width / 2, cy: c.height / 2, fs: 17, maxW: c.width - 10 }); });
     } else if (tab === 'layout') {
       pane.innerHTML = '<div class="rb-lays">' + LAYOUTS.map(([k, n]) => '<button type="button" class="rb-lay' + (curLayout() === k ? ' on' : '') + '" data-layout="' + k + '">' + layoutSvg(k) + '<small>' + n + '</small></button>').join('') + '</div>';
     } else if (tab === 'heading') {
-      pane.innerHTML = '<label class="rb-chk"><input type="checkbox" data-cb="hook-enabled"' + (cur('hook-enabled') ? ' checked' : '') + '> Opening heading</label>' +
-        '<input id="rb-hook" class="rb-text" maxlength="65" placeholder="Opening line" value="' + esc(cur('hook')) + '">' +
+      pane.innerHTML = '<label class="rb-chk"><input type="checkbox" data-cb="hook-enabled"' + (cur('hook-enabled') ? ' checked' : '') + '> Açılış başlığı</label>' +
+        '<input id="rb-hook" class="rb-text" maxlength="65" placeholder="Açılış cümlesi" value="' + esc(cur('hook')) + '">' +
         '<div class="rb-row">' + HEADINGS.map(([k, n]) => chip('data-hs="' + k + '"', n, cur('hook-style') === k)).join('') + '</div>';
     } else {
-      pane.innerHTML = '<h4>Shape</h4><div class="rb-row">' + ASPECT.map(([n, v]) => chip('data-asp="' + v + '"', n, cur('aspect') === v)).join('') + '</div>' +
-        '<h4>Download quality</h4><div class="rb-row">' + QUAL.map(([n, v]) => chip('data-q="' + v + '"', n, cur('srcq') === v)).join('') + '</div>' +
-        '<h4>Clips</h4><div class="rb-row">' + [3, 5, 8, 12].map(n => chip('data-n="' + n + '"', n, Number(cur('count')) === n)).join('') + '</div>';
+      pane.innerHTML = '<h4>Şekil</h4><div class="rb-row">' + ASPECT.map(([n, v]) => chip('data-asp="' + v + '"', n, cur('aspect') === v)).join('') + '</div>' +
+        '<h4>İndirme kalitesi</h4><div class="rb-row">' + QUAL.map(([n, v]) => chip('data-q="' + v + '"', n, cur('srcq') === v)).join('') + '</div>' +
+        '<h4>Klipler</h4><div class="rb-row">' + [3, 5, 8, 12].map(n => chip('data-n="' + n + '"', n, Number(cur('count')) === n)).join('') + '</div>';
     }
   }
 
@@ -78,30 +78,30 @@
       for (const a of (rt.active || [])) {
         if (!['running', 'queued', 'starting', 'recording'].includes(a.status) || child.has(a.id)) continue;
         const pr = await prog(a.id); if (pr.show === false) continue;       // internal render step of a bigger job
-        rows.push({ t: pr.title || 'Making clips', s: a.stage || a.status, p: pr.p });
+        rows.push({ t: pr.title || 'Klipler oluşturuluyor', s: a.stage || a.status, p: pr.p });
       }
       for (const j of q) {
-        const url = (j.payload && (j.payload.url || j.payload.id)) || j.url || 'Queued link';
-        if (j.status === 'running') { const pr = j.child ? await prog(j.child) : {}; rows.push({ t: String(url).replace(/^https?:\/\/(www\.)?/, '').slice(0, 44), s: (j.result && j.result.stage) || 'Running', p: pr.p }); }
-        else rows.push({ t: String(url).replace(/^https?:\/\/(www\.)?/, '').slice(0, 44), s: 'Waiting for its turn in the queue', wait: true });
+        const url = (j.payload && (j.payload.url || j.payload.id)) || j.url || 'Kuyruktaki bağlantı';
+        if (j.status === 'running') { const pr = j.child ? await prog(j.child) : {}; rows.push({ t: String(url).replace(/^https?:\/\/(www\.)?/, '').slice(0, 44), s: (j.result && j.result.stage) || 'Çalışıyor', p: pr.p }); }
+        else rows.push({ t: String(url).replace(/^https?:\/\/(www\.)?/, '').slice(0, 44), s: 'Kuyrukta sırasını bekliyor', wait: true });
       }
       live.innerHTML = rows.length ? rows.map(r => {
         const pct = typeof r.p === 'number' ? Math.max(2, Math.min(100, Math.round(r.p * 100))) : null;
-        return '<div class="rb-row2"><div class="rb-top"><b>' + esc(r.t) + '</b>' + (r.wait ? '<span class="rb-pct">waiting</span>' : '<span class="rb-pct">' + (pct == null ? '…' : pct + '%') + '</span>') + '</div>' +
+        return '<div class="rb-row2"><div class="rb-top"><b>' + esc(r.t) + '</b>' + (r.wait ? '<span class="rb-pct">bekliyor</span>' : '<span class="rb-pct">' + (pct == null ? '…' : pct + '%') + '</span>') + '</div>' +
           (r.wait ? '' : '<div class="rb-bar"><i' + (pct == null ? ' class="indet"' : ' style="width:' + pct + '%"') + '></i></div>') + '<small>' + esc(String(r.s).slice(0, 120)) + '</small></div>';
-      }).join('') : '<small class="rb-empty">Nothing is being made right now.</small>';
-    } catch (e) { live.innerHTML = '<small class="rb-empty">Activity is unavailable.</small>'; }
+      }).join('') : '<small class="rb-empty">Şu anda hiçbir şey oluşturulmuyor.</small>';
+    } catch (e) { live.innerHTML = '<small class="rb-empty">Etkinlik kullanılamıyor.</small>'; }
   }
 
   function init() {
     if ($('right-bar')) return;
     const bar = document.createElement('aside');
     bar.id = 'right-bar'; bar.className = 'right-bar';
-    bar.innerHTML = '<button type="button" id="rb-toggle" class="rb-toggle" aria-label="Open or close the live preview">▶</button>' +
-      '<div class="rb-inner"><div class="rb-head"><b>Live Preview (9:16)</b><span class="rb-badge">● Real-time style preview</span></div>' +
-      '<div class="rb-stage"><canvas id="rb-canvas" width="360" height="640"></canvas><div class="rb-empty-note" id="rb-empty">Paste a link and press Get preview to see your clip here.</div></div>' +
-      '<button type="button" class="rb-make" id="rb-make" style="background:linear-gradient(90deg,#35e0d0,#c8f94b)!important;color:#10101a!important">⚡ Make clips</button><div id="rb-live"></div>' +
-      '<div class="rb-tabs" id="rb-tabs">' + [['caption', 'Aa Caption'], ['layout', '▦ Layout'], ['heading', '✦ Heading'], ['output', '⚙ Output']].map(([k, n]) => '<button type="button" data-tab="' + k + '">' + n + '</button>').join('') + '</div>' +
+    bar.innerHTML = '<button type="button" id="rb-toggle" class="rb-toggle" aria-label="Canlı önizlemeyi aç veya kapat">▶</button>' +
+      '<div class="rb-inner"><div class="rb-head"><b>Canlı Önizleme (9:16)</b><span class="rb-badge">● Gerçek zamanlı stil önizlemesi</span></div>' +
+      '<div class="rb-stage"><canvas id="rb-canvas" width="360" height="640"></canvas><div class="rb-empty-note" id="rb-empty">Klibini burada görmek için bir bağlantı yapıştır ve Önizleme al düğmesine bas.</div></div>' +
+      '<button type="button" class="rb-make" id="rb-make" style="background:linear-gradient(90deg,#35e0d0,#c8f94b)!important;color:#10101a!important">⚡ Klipleri oluştur</button><div id="rb-live"></div>' +
+      '<div class="rb-tabs" id="rb-tabs">' + [['caption', 'Aa Altyazı'], ['layout', '▦ Düzen'], ['heading', '✦ Başlık'], ['output', '⚙ Çıktı']].map(([k, n]) => '<button type="button" data-tab="' + k + '">' + n + '</button>').join('') + '</div>' +
       '<div class="rb-pane" id="rb-pane"></div></div>';
     document.body.append(bar);
     try { open = localStorage.getItem('neon-rightbar') !== '0' && window.innerWidth > 1280; } catch (e) { /* ignore */ }

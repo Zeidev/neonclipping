@@ -77,11 +77,11 @@ def moment_id(data,file):
 
 
 def record(data, file, rating, features, extra=None):
-    if not isinstance(file,str) or not file.isalnum() or rating not in (1,2,3,4,5):raise ValueError('Choose a saved moment and a rating from 1 to 5.')
-    if not isinstance(features,dict):raise ValueError('No usable scoring features for this moment.')
+    if not isinstance(file,str) or not file.isalnum() or rating not in (1,2,3,4,5):raise ValueError('Kayıtlı bir an ve 1–5 arası bir puan seçin.')
+    if not isinstance(features,dict):raise ValueError('Bu an için kullanılabilir puanlama özelliği yok.')
     features={k:features.get(k) for k in FEATURES}
     values=[v for v in features.values() if v is not None]
-    if not values or any(not isinstance(v,(int,float)) or not math.isfinite(v) or not 0<=v<=1 for v in values):raise ValueError('Invalid moment scoring features.')
+    if not values or any(not isinstance(v,(int,float)) or not math.isfinite(v) or not 0<=v<=1 for v in values):raise ValueError('An puanlama özellikleri geçersiz.')
     fp, _ = _paths(data)
     row = {'t': int(time.time()), 'file': file, 'rating': int(rating), 'features': features, **(extra or {}),'moment_id':moment_id(data,file)}
     with LOCK:
@@ -93,7 +93,7 @@ def _refit(data):
     """Ridge regression of rating on features, shrunk toward DEFAULT. Returns a summary dict (also saves weights.json)."""
     rows = [r for r in ratings(data) if r.get('features')]
     n = len(rows)
-    summary = {'ratings': n, 'weights': dict(DEFAULT), 'fitted': False, 'insight': [],'message':f'Rate {max(0,MIN_RATINGS-n)} more different moments to start adapting.'}
+    summary = {'ratings': n, 'weights': dict(DEFAULT), 'fitted': False, 'insight': [],'message':f'Uyarlamayı başlatmak için {max(0,MIN_RATINGS-n)} farklı anı daha puanlayın.'}
     if n >= MIN_RATINGS:
         X = np.array([[float(r['features'].get(k)) if r['features'].get(k) is not None else np.nan for k in FEATURES] for r in rows])
         for column in range(len(FEATURES)):
@@ -101,7 +101,7 @@ def _refit(data):
             X[~np.isfinite(X[:,column]),column]=mean
         y = np.array([(r['rating'] - 3) / 2.0 for r in rows])      # -1..1
         if y.std()<1e-6 or not np.any(X.std(axis=0)>1e-6):
-            summary['message']='Rate a mix of stronger and weaker moments; these ratings do not yet provide a useful comparison.'
+            summary['message']='Daha güçlü ve daha zayıf anları karışık puanlayın; bu puanlar henüz anlamlı bir karşılaştırma sağlamıyor.'
             _save_weights(data,summary['weights']);return summary
         # correlation per feature (what the data says)
         corr = {}
@@ -121,7 +121,7 @@ def _refit(data):
         w = (1 - alpha) * w0 + alpha * wf
         w = w / w.sum()
         summary.update(weights={k: round(float(v), 4) for k, v in zip(FEATURES, w)}, fitted=True, alpha=round(alpha, 2))
-        summary['message']='Preferences updated from different rated moments.'
+        summary['message']='Tercihler farklı puanlanmış anlardan güncellendi.'
         ranked = sorted(corr.items(), key=lambda kv: -abs(kv[1]))[:3]
         summary['insight'] = [f"{k}: {'higher' if c > 0 else 'lower'} = better rated ({c:+.2f})" for k, c in ranked]
     _save_weights(data,summary['weights'])

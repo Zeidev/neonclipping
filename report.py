@@ -119,7 +119,7 @@ def environment():
         info['yt_dlp_checked'] = 'never'
     try:
         import ytdl as _y
-        info['js_runtime'] = ','.join(_y.js_runtimes()) or 'none (YouTube may hide some qualities)'
+        info['js_runtime'] = ','.join(_y.js_runtimes()) or 'yok (YouTube bazı kaliteleri gizleyebilir)'
     except Exception:
         info['js_runtime'] = 'unknown'
     info['browser_login_set'] = bool(os.environ.get('NEONCLIPPING_COOKIES_BROWSER') or (DATA / 'youtube_cookies.txt').exists()
@@ -130,25 +130,25 @@ def environment():
 def diagnostics(note='', errors=8):
     """The exact text the user sees and shares. Redacted again here so nothing slips through."""
     env = environment()
-    lines = ['NeonClipping diagnostics (links, user names, e-mails and IPs removed)', '']
+    lines = ['NeonClipping tanılama (linkler, kullanıcı adları, e-postalar ve IP adresleri çıkarıldı)', '']
     lines += [f'{k}: {redact(v)}' for k, v in env.items()]
     errs = recent_errors(errors)
-    lines += ['', f'recent errors ({len(errs)}):']
+    lines += ['', f'son hatalar ({len(errs)}):']
     for e in errs:
         lines.append(f"- {e.get('time')} | {e.get('kind')} | {e.get('stage')} | {e.get('error')}")
     if not errs:
-        lines.append('- none logged yet')
+        lines.append('- henüz kayıt yok')
     if note:
-        lines += ['', 'note from user:', redact(note)[:600]]
+        lines += ['', 'kullanıcı notu:', redact(note)[:600]]
     return '\n'.join(lines)
 
 
 def issue_url(note='', title=''):
     last = (recent_errors(1) or [{}])[0]
-    head = title or ('Problem: ' + (last.get('kind') or 'something went wrong'))
-    body = ('**What happened / क्या हुआ**\n' + (redact(note)[:600] or '(write here)') + '\n\n'
-            '**What you were doing / आप क्या कर रहे थे**\n(paste link type only, e.g. YouTube, Twitch, MP4)\n\n'
-            '**Diagnostics (checked, nothing private)**\n```\n' + diagnostics(errors=4)[:ISSUE_BODY_MAX - 700] + '\n```\n')
+    head = title or ('Sorun: ' + (last.get('kind') or 'bir şeyler ters gitti'))
+    body = ('**Ne oldu / क्या हुआ**\n' + (redact(note)[:600] or '(buraya yaz)') + '\n\n'
+            '**Ne yapıyordun / आप क्या कर रहे थे**\n(yalnızca link türünü yapıştır, örn. YouTube, Twitch, MP4)\n\n'
+            '**Tanılama (kontrol edildi, gizli bir şey yok)**\n```\n' + diagnostics(errors=4)[:ISSUE_BODY_MAX - 700] + '\n```\n')
     return f'https://github.com/{REPO}/issues/new?' + urllib.parse.urlencode({'title': head[:120], 'body': body[:ISSUE_BODY_MAX]}, quote_via=urllib.parse.quote)
 
 
@@ -167,15 +167,15 @@ def send(note=''):
     """Opt-in direct report. The caller must have checked the user's consent. Returns (ok, message)."""
     url = report_url()
     if not url:
-        return False, 'Direct sending is not set up in this build. Use the GitHub issue or the download option.'
+        return False, 'Bu sürümde doğrudan gönderim ayarlı değil. GitHub sorununu ya da indirme seçeneğini kullan.'
     payload = json.dumps({'text': diagnostics(note)[:SEND_MAX], 'sent': time.strftime('%Y-%m-%d'),
                           'kinds': sorted({e.get('kind') for e in recent_errors(20) if e.get('kind')})}).encode('utf-8')
     req = urllib.request.Request(url, data=payload, headers={'Content-Type': 'application/json', 'User-Agent': 'NeonClipping-report'})
     try:
         with urllib.request.urlopen(req, timeout=10) as r:
-            return (200 <= r.status < 300), ('Sent. Thank you!' if 200 <= r.status < 300 else f'The collector answered {r.status}.')
+            return (200 <= r.status < 300), ('Gönderildi. Teşekkürler!' if 200 <= r.status < 300 else f'Toplayıcı {r.status} yanıtını verdi.')
     except Exception as e:                  # noqa: BLE001
-        return False, 'Could not send: ' + redact(str(e))[:160]
+        return False, 'Gönderilemedi: ' + redact(str(e))[:160]
 
 
 def note_job_error(row):

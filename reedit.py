@@ -54,12 +54,12 @@ def ancestors(data, file):
 
 def read_record(data, file):
     if not isinstance(file,str) or not file.isalnum():
-        raise HTTPException(400,'Choose a saved clip.')
+        raise HTTPException(400,'Kayıtlı bir klip seç.')
     path=data/(file+'.json')
-    if not path.exists(): raise HTTPException(404,'Saved clip not found.')
+    if not path.exists(): raise HTTPException(404,'Kayıtlı klip bulunamadı.')
     record=json.loads(path.read_text(encoding='utf-8'))
     if record.get('result',{}).get('status')!='done':
-        raise HTTPException(400,'This clip has not finished exporting.')
+        raise HTTPException(400,'Bu klip dışa aktarmayı henüz bitirmedi.')
     return record
 
 def saved_words(data, file, record):
@@ -69,7 +69,7 @@ def saved_words(data, file, record):
     path=data/(file+'.srt')
     if not path.exists():
         if record.get('result',{}).get('caption_words',0):
-            raise HTTPException(409,'No saved subtitles for this older clip. Import its SRT or generate subtitles once.')
+            raise HTTPException(409,'Bu eski klip için kayıtlı altyazı yok. SRT dosyasını içe aktar ya da bir kez altyazı oluştur.')
         return []
     def seconds(value):
         h,m,s=value.replace(',','.').split(':');return int(h)*3600+int(m)*60+float(s)
@@ -128,7 +128,7 @@ def attach(app,data,state,probe,export,save):
     def editor(file:str):
         file=latest_file(data,file);record=read_record(data,file);settings=record['settings'];source=record['source']
         if not source.isalnum() or not (data/(source+'.mp4')).exists():
-            raise HTTPException(409,'Original source is unavailable. Restore it to edit this clip without downloading again.')
+            raise HTTPException(409,'Orijinal kaynak kullanılamıyor. Bu klibi yeniden indirmeden düzenlemek için geri yükle.')
         return {'file':file,'settings':{**settings,'words':saved_words(data,file,record)},
                 'source':{'id':source,**probe(data/(source+'.mp4'))},'origin':(lambda o:{'id':o,**probe(data/(o+'.mp4'))} if o and o.isalnum() and (data/(o+'.mp4')).exists() else None)(settings.get('origin_id')),'video_clips':len(video_files(file,record)),**metadata(file,record)}
 
@@ -137,22 +137,22 @@ def attach(app,data,state,probe,export,save):
         anchor=latest_file(data,str(body.get('file','')));base=read_record(data,anchor)
         changes=body.get('changes',{})
         if not isinstance(changes,dict) or set(changes)-CHANGE_KEYS:
-            raise HTTPException(400,'Choose supported layout or caption settings.')
+            raise HTTPException(400,'Desteklenen düzen ya da altyazı ayarlarını seç.')
         groups=group_map();meta=metadata(anchor,base,groups)
         files=body.get('files')
         if files is None:
             files=[anchor]
             if body.get('scope')=='video':files=video_files(anchor,base,groups)
         if not isinstance(files,list) or not files or len(files)>100 or any(not isinstance(x,str) for x in files):
-            raise HTTPException(400,'Select between 1 and 100 saved clips.')
+            raise HTTPException(400,'1 ile 100 arasında kayıtlı klip seç.')
         files=list(dict.fromkeys(files));prepared=[]
         trim=body.get('trim')       # {'start','end'} in seconds of the saved video: cut the clip shorter (or a little longer)
         if trim is not None:
             try:trim_start=float(trim['start']);trim_end=float(trim['end'])
-            except (KeyError,TypeError,ValueError):raise HTTPException(400,'Trim needs a start and an end in seconds.')
-            if len(files)!=1:raise HTTPException(400,'Trim works on one clip at a time. Use "Only this clip".')
+            except (KeyError,TypeError,ValueError):raise HTTPException(400,'Kırpma için saniye cinsinden bir başlangıç ve bitiş gerekir.')
+            if len(files)!=1:raise HTTPException(400,'Kırpma her seferinde tek klip üzerinde çalışır. "Sadece bu klip"i kullan.')
             if not (math.isfinite(trim_start) and math.isfinite(trim_end)) or trim_start<0 or not 3<=trim_end-trim_start<=180:
-                raise HTTPException(400,'A clip must be between 3 and 180 seconds long.')
+                raise HTTPException(400,'Bir klip 3 ile 180 saniye arasında olmalı.')
         for file in files:
             record=read_record(data,file);settings=dict(record['settings'])
             settings.update(changes)
@@ -161,19 +161,19 @@ def attach(app,data,state,probe,export,save):
                 for key in ('title','hook','post_caption'):settings[key]=record['settings'].get(key,'')
             settings['words']=saved_words(data,file,record)
             if file==anchor and 'words' in body:
-                if not isinstance(body['words'],list):raise HTTPException(400,'Invalid subtitle words.')
+                if not isinstance(body['words'],list):raise HTTPException(400,'Geçersiz altyazı kelimeleri.')
                 settings['words']=body['words']
             settings['revision_of']=file
             settings.update(metadata(file,record,groups))
             source=record['source']
             if not source.isalnum() or not (data/(source+'.mp4')).exists():
-                raise HTTPException(409,'A saved source is missing; no clips were changed.')
+                raise HTTPException(409,'Kayıtlı bir kaynak eksik; hiçbir klip değiştirilmedi.')
             settings['id']=source
             if body.get('segments') is not None:
                 import segments
-                if len(files)!=1:raise HTTPException(400,'Cutting pieces works on one clip at a time. Use "Only this clip".')
+                if len(files)!=1:raise HTTPException(400,'Parça kesme her seferinde tek klip üzerinde çalışır. "Sadece bu klip"i kullan.')
                 origin=settings.get('origin_id') or source
-                if not origin.isalnum() or not (data/(origin+'.mp4')).exists():raise HTTPException(409,'The original video is missing, so it cannot be cut again.')
+                if not origin.isalnum() or not (data/(origin+'.mp4')).exists():raise HTTPException(409,'Orijinal video eksik, bu yüzden tekrar kesilemez.')
                 try:
                     pieces=segments.validate(body['segments'],probe(data/(origin+'.mp4'))['duration'])
                     settings['id']=segments.build(data,origin,pieces)
@@ -181,10 +181,10 @@ def attach(app,data,state,probe,export,save):
                 except RuntimeError as error:raise HTTPException(500,str(error))
                 settings['origin_id']=origin;settings['segments']=[{'start':a,'end':b} for a,b in pieces]
                 settings['start']=0.0;settings['end']=round(sum(b-a for a,b in pieces),3)
-                if trim is not None:raise HTTPException(400,'Use either trim or pieces, not both.')
+                if trim is not None:raise HTTPException(400,'Kırpma ya da parçalar; ikisini birden değil, birini kullan.')
             if trim is not None:
                 have=probe(data/(source+'.mp4'))['duration']
-                if trim_end>have+.05:raise HTTPException(400,f'The saved video is only {have:.1f}s long here, so the end cannot be later than that.')
+                if trim_end>have+.05:raise HTTPException(400,f'Kayıtlı video burada yalnızca {have:.1f}s uzunluğunda, bu yüzden bitiş bundan sonra olamaz.')
                 settings['words']=trim_words(settings['words'],trim_start-float(settings['start']),trim_end-trim_start)
                 settings['start']=trim_start;settings['end']=trim_end
             # Validate all inputs synchronously before scheduling any work.
@@ -204,10 +204,10 @@ def attach(app,data,state,probe,export,save):
                     a,z=float(word['start']),float(word['end'])
                     if not math.isfinite(a) or not math.isfinite(z) or not 0<=a<z<=settings['end']-settings['start']+.1:raise ValueError()
                     if not isinstance(word['text'],str):raise ValueError()
-            except (ValueError,KeyError,TypeError,OverflowError):raise HTTPException(400,'Check layout, caption timings and crop regions.')
+            except (ValueError,KeyError,TypeError,OverflowError):raise HTTPException(400,'Düzeni, altyazı zamanlamalarını ve kırpma bölgelerini kontrol et.')
             prepared.append((file,record,settings))
         job=uuid.uuid4().hex
-        save(job,{'id':job,'kind':'reedit','status':'running','stage':'Applying saved edits','progress':0,'clips':[],
+        save(job,{'id':job,'kind':'reedit','status':'running','stage':'Kayıtlı düzenlemeler uygulanıyor','progress':0,'clips':[],
                   'reused':{'download':True,'highlights':True,'transcript':True},'total':len(prepared)})
         def work():
             began=time.monotonic();clips=[]
@@ -216,13 +216,13 @@ def attach(app,data,state,probe,export,save):
                     child=export(settings)['job']
                     while state.get(child,{}).get('status')=='running':time.sleep(.2)
                     result=state[child]
-                    if result['status']!='done':raise RuntimeError(result.get('error','Export failed'))
+                    if result['status']!='done':raise RuntimeError(result.get('error','Dışa aktarma başarısız'))
                     old['superseded_by']=child
                     path=data/(file+'.json');temp=path.with_suffix('.json.tmp')
                     temp.write_text(json.dumps(old,ensure_ascii=False,indent=2),encoding='utf-8');temp.replace(path)
-                    clips.append({'file':child,'previous':file,'was':ancestors(data,file),'title':settings.get('title','Edited clip'),'srt':result.get('srt')})
-                    save(job,{'clips':clips,'progress':(i+1)/len(prepared),'stage':f'Updated {i+1}/{len(prepared)}'})
-                save(job,{'status':'done','stage':'Edits applied','elapsed_seconds':round(time.monotonic()-began,2)})
+                    clips.append({'file':child,'previous':file,'was':ancestors(data,file),'title':settings.get('title','Düzenlenmiş klip'),'srt':result.get('srt')})
+                    save(job,{'clips':clips,'progress':(i+1)/len(prepared),'stage':f'Güncellendi {i+1}/{len(prepared)}'})
+                save(job,{'status':'done','stage':'Düzenlemeler uygulandı','elapsed_seconds':round(time.monotonic()-began,2)})
             except Exception as error:save(job,{'status':'error','error':str(error)[-600:]})
         threading.Thread(target=work,daemon=True).start()
         return {'job':job,'clips':len(prepared)}

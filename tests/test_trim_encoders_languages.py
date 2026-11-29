@@ -100,7 +100,7 @@ class SavedClipTrim(unittest.TestCase):
     def test_cannot_end_after_the_saved_video(self):
         with self.assertRaises(HTTPException) as c:
             self.reedit({'file': 'a', 'scope': 'one', 'changes': {}, 'trim': {'start': 90, 'end': 110}})
-        self.assertIn('only', c.exception.detail)
+        self.assertIn('yalnızca', c.exception.detail)
 
 
 class Encoders(unittest.TestCase):

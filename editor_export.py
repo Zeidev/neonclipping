@@ -76,7 +76,7 @@ def interchange(folder, title, width, height, fps, frames, with_audio):
         audio = node(media, "audio")
         for channel in (1, 2):
             clip = node(node(audio, "track"), "clipitem", id=f"audio-{channel}")
-            node(clip, "name", "Gameplay audio")
+            node(clip, "name", "Oyun sesi")
             node(clip, "enabled", "TRUE")
             rate(clip, fps)
             for tag, value in (("start", 0), ("end", frames), ("in", 0), ("out", frames), ("duration", frames)):
@@ -116,25 +116,25 @@ def build(data, file, folder, probe):
     source_id = str(record.get("source", ""))
     source = data / (source_id + ".mp4")
     if not source_id.isalnum() or not source.is_file():
-        raise HTTPException(409, "The saved source is unavailable.")
+        raise HTTPException(409, "Kayıtlı kaynak kullanılamıyor.")
     width, height, requested_fps = layouts.output_settings(settings)
     layers = layouts.geometry(settings.get("layout", "blur"), settings.get("top", .32), width, height)["layers"]
     camera = next((row for row in layers if row["source"] == "cam"), None)
     game = next((row for row in layers if row["source"] == "game"), None)
     if camera is None or game is None:
-        raise HTTPException(400, "Choose and export a layout with separate facecam and gameplay first.")
-    title = str(settings.get("title") or "NeonClipping edit")
+        raise HTTPException(400, "Önce ayrı yüz kamerası ve oyun içeren bir düzen seçip dışa aktar.")
+    title = str(settings.get("title") or "NeonClipping düzenlemesi")
     meta = probe(source)
     start = float(settings.get("start", 0))
     duration = min(float(settings.get("end", 0)), meta["duration"]) - start
     if not 0 < duration <= 600:
-        raise HTTPException(400, "The saved clip has an invalid source range.")
+        raise HTTPException(400, "Kayıtlı klibin kaynak aralığı geçersiz.")
     source_fps, audio = styling.source_info(source)
     fps = requested_fps or min((24, 25, 30, 50, 60), key=lambda value: abs(value - source_fps))
     frames = max(1, round(duration * fps))
     folder.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(folder).free < max(128 * 1024**2, int(width * height * fps * duration)):
-        raise HTTPException(507, "Free up storage for the separate editing tracks.")
+        raise HTTPException(507, "Ayrı düzenleme kanalları için depolama alanı boşalt.")
     token = uuid.uuid4().hex
     output = folder / token
     output.mkdir()
@@ -150,7 +150,7 @@ def build(data, file, folder, probe):
             if not result.returncode:
                 break
         if result.returncode:
-            raise RuntimeError("Gameplay encoding failed.")
+            raise RuntimeError("Oyun kaydı kodlaması başarısız oldu.")
         face_filter = filter_layer(settings["cam"], camera, meta, (width, height), fps, camfx.filter(settings))
         subprocess.run([*base, "-map", "0:v:0", "-vf", face_filter, "-an", "-c:v", "prores_ks", "-profile:v", "4",
                         "-pix_fmt", "yuva444p10le", str(output / "Facecam.mov")],
@@ -160,9 +160,9 @@ def build(data, file, folder, probe):
         if srt.is_file() and record["result"].get("caption_words"):
             shutil.copyfile(srt, output / "Captions.srt")
         (output / "Import.txt").write_text(
-            "Extract the ZIP. Import NeonClipping.xml into Premiere Pro or DaVinci Resolve. "
-            "If the app asks for media, relink Gameplay.mp4 and Facecam.mov from the extracted folder. "
-            "Import Captions.srt separately when included. The Facecam track has transparency and can be moved independently.\n",
+            "ZIP dosyasını çıkar. NeonClipping.xml dosyasını Premiere Pro ya da DaVinci Resolve'a içe aktar. "
+            "Uygulama medya isterse, çıkarılan klasördeki Gameplay.mp4 ve Facecam.mov dosyalarını yeniden bağla. "
+            "Dahil edildiyse Captions.srt dosyasını ayrıca içe aktar. Facecam kanalı saydamlığa sahiptir ve bağımsız olarak taşınabilir.\n",
             encoding="utf-8",
         )
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as handle:
@@ -171,7 +171,7 @@ def build(data, file, folder, probe):
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, RuntimeError) as exc:
         archive.unlink(missing_ok=True)
         shutil.rmtree(output, ignore_errors=True)
-        raise HTTPException(500, "Could not prepare the editing tracks.") from exc
+        raise HTTPException(500, "Düzenleme kanalları hazırlanamadı.") from exc
     return {"download": "/editor-export/" + token}
 
 
@@ -182,7 +182,7 @@ def attach(app, data, probe):
     def export_editor_project(body: dict):
         file = body.get("file", "")
         if not isinstance(file, str) or not re.fullmatch(r"[a-zA-Z0-9]{1,64}", file):
-            raise HTTPException(400, "Choose a saved clip.")
+            raise HTTPException(400, "Kayıtlı bir klip seç.")
         return build(data, file, folder, probe)
 
     @app.get("/editor-export/{token}")
@@ -191,16 +191,16 @@ def attach(app, data, probe):
             raise HTTPException(404)
         archive = folder / (token + ".zip")
         if not archive.is_file():
-            raise HTTPException(404, "This editing export is unavailable.")
+            raise HTTPException(404, "Bu düzenleme dışa aktarımı kullanılamıyor.")
         return FileResponse(archive, filename="NeonClipping-editing-tracks.zip", media_type="application/zip")
 
     @app.get("/reaction-gif/{file}")
     def download_reaction(file: str, at: float = 0):
         if not re.fullmatch(r"[a-zA-Z0-9]{1,64}", file) or not math.isfinite(at):
-            raise HTTPException(400, "Choose a saved clip and a valid time.")
+            raise HTTPException(400, "Kayıtlı bir klip ve geçerli bir zaman seç.")
         clip = data / (latest_file(data, file) + ".mp4")
         if not clip.is_file():
-            raise HTTPException(404, "The saved clip is unavailable.")
+            raise HTTPException(404, "Kayıtlı klip kullanılamıyor.")
         duration = probe(clip)["duration"]
         start = max(0, min(at - 1.25, duration - 2.5))
         command = ["ffmpeg", "-nostdin", "-v", "error", "-ss", str(start), "-t", "2.5", "-i", str(clip),
@@ -209,6 +209,6 @@ def attach(app, data, probe):
         try:
             result = subprocess.run(command, capture_output=True, timeout=30, check=True)
         except (OSError, subprocess.SubprocessError) as exc:
-            raise HTTPException(500, "Could not make the reaction GIF.") from exc
+            raise HTTPException(500, "Tepki GIF'i oluşturulamadı.") from exc
         return Response(result.stdout, media_type="image/gif",
                         headers={"Content-Disposition": 'attachment; filename="NeonClipping-reaction.gif"'})

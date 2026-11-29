@@ -14,19 +14,19 @@ MAX_PIECES = 16
 def validate(segs, duration):
     """List of (start, end) floats, or ValueError."""
     if not isinstance(segs, list) or not 1 <= len(segs) <= MAX_PIECES:
-        raise ValueError(f'Use between 1 and {MAX_PIECES} pieces.')
+        raise ValueError(f'1 ile {MAX_PIECES} arasında parça kullan.')
     out = []
     for s in segs:
         try:
             a, b = float(s['start']), float(s['end'])
         except (KeyError, TypeError, ValueError):
-            raise ValueError('Each piece needs a start and an end.')
+            raise ValueError('Her parçanın bir başlangıcı ve bitişi olmalı.')
         if not (math.isfinite(a) and math.isfinite(b)) or a < 0 or b - a < .2 or b > duration + .05:
-            raise ValueError('A piece must be at least 0.2 s long and inside the saved video.')
+            raise ValueError('Bir parça en az 0.2 sn uzunluğunda olmalı ve kayıtlı videonun içinde kalmalı.')
         out.append((round(a, 3), round(min(b, duration), 3)))
     total = sum(b - a for a, b in out)
     if not 3 <= total <= 180:
-        raise ValueError('The clip must be 3 to 180 seconds long in total.')
+        raise ValueError('Klip toplamda 3 ile 180 saniye arasında olmalı.')
     return out
 
 
@@ -64,6 +64,6 @@ def build(data, origin, pieces):
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0 or not tmp.exists():
         tmp.unlink(missing_ok=True)
-        raise RuntimeError('Joining the pieces failed: ' + (r.stderr or '')[-300:])
+        raise RuntimeError('Parçaları birleştirme başarısız: ' + (r.stderr or '')[-300:])
     tmp.replace(out)
     return sid

@@ -128,7 +128,7 @@ def plan(data, action, days=30, now=None):
             if mp4.exists() and mp4.stat().st_mtime < cutoff:
                 files.extend(clip_files(data, clip_id))
     else:
-        raise ValueError('Unknown clean-up action.')
+        raise ValueError('Bilinmeyen temizleme işlemi.')
     files = [f for f in files if _inside(data, f)]
     return {'files': files, 'bytes': sum(_size(f) for f in files)}
 
@@ -231,17 +231,17 @@ def validate_folder(value):
     """Absolute path to an existing or creatable, writable folder, or ValueError."""
     text = str(value or '').strip().strip('"')
     if not text or len(text) > 400:
-        raise ValueError('Enter the full path of a folder, for example D:\\NeonClippingData')
+        raise ValueError('Bir klasörün tam yolunu gir, örneğin D:\\NeonClippingData')
     path = Path(text)
     if not path.is_absolute():
-        raise ValueError('Use a full path that starts with a drive letter (C:\\...) or a slash.')
+        raise ValueError('Sürücü harfi (C:\\...) ya da eğik çizgiyle başlayan tam yol kullan.')
     try:
         path.mkdir(parents=True, exist_ok=True)
         probe = path / '.neon_write_test'
         probe.write_text('ok', encoding='utf-8')
         probe.unlink()
     except OSError:
-        raise ValueError('That folder cannot be created or written to. Choose another one.') from None
+        raise ValueError('Bu klasör oluşturulamıyor ya da yazılamıyor. Başka bir tane seç.') from None
     return path.resolve()
 
 
@@ -279,10 +279,10 @@ def attach(app, data, root, busy_fn, restart_fn):
     @app.post('/library/delete')
     def library_delete(body: dict):
         if body.get('confirm') is not True:
-            raise HTTPException(400, 'Confirm the delete first.')
+            raise HTTPException(400, 'Önce silmeyi onayla.')
         ids = body.get('ids')
         if not isinstance(ids, list) or not 1 <= len(ids) <= 500:
-            raise HTTPException(400, 'Choose between 1 and 500 clips.')
+            raise HTTPException(400, '1 ile 500 arasında klip seç.')
         return delete_clips(data, ids, bool(body.get('with_sources')))
 
     @app.post('/storage/open')
@@ -296,18 +296,18 @@ def attach(app, data, root, busy_fn, restart_fn):
             else:
                 subprocess.Popen(['xdg-open', str(Path(data).resolve())])
         except OSError:
-            raise HTTPException(500, 'The folder could not be opened.')
+            raise HTTPException(500, 'Klasör açılamadı.')
         return {'ok': True}
 
     @app.post('/storage/clean')
     def storage_clean(body: dict):
         action = str(body.get('action') or '')
         if action not in ACTIONS:
-            raise HTTPException(400, 'Unknown clean-up action.')
+            raise HTTPException(400, 'Bilinmeyen temizleme işlemi.')
         if body.get('confirm') is not True:
-            raise HTTPException(400, 'Confirm the clean-up first.')
+            raise HTTPException(400, 'Önce temizlemeyi onayla.')
         if busy_fn():
-            raise HTTPException(409, 'A job is running. Wait until it finishes, then clean up.')
+            raise HTTPException(409, 'Bir iş çalışıyor. Bitene kadar bekle, sonra temizle.')
         try:
             return apply(data, action, int(body.get('days') or 30))
         except ValueError as e:
@@ -316,7 +316,7 @@ def attach(app, data, root, busy_fn, restart_fn):
     @app.post('/storage/folder')
     def storage_folder(body: dict):
         if busy_fn():
-            raise HTTPException(409, 'A job is running. Wait until it finishes, then change the folder.')
+            raise HTTPException(409, 'Bir iş çalışıyor. Bitene kadar bekle, sonra klasörü değiştir.')
         try:
             chosen = save_folder(root, body.get('path'))
         except ValueError as e:

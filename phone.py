@@ -103,13 +103,13 @@ def attach(app, data, root):
             return await call_next(request)
         path = request.url.path
         if not lan_enabled():
-            return JSONResponse({'detail': 'Phone access is off on this computer.'}, status_code=403)
+            return JSONResponse({'detail': 'Bu bilgisayarda telefon erişimi kapalı.'}, status_code=403)
         if path in ('/m', '/m/login', '/manifest.webmanifest', '/phone-icon.svg'):
             return await call_next(request)                 # the page itself and the PIN form carry no data
         if not allowed(path) or path.startswith('/phone'):
-            return JSONResponse({'detail': 'This is only available on the PC.'}, status_code=403)
+            return JSONResponse({'detail': 'Bu yalnızca bilgisayarda kullanılabilir.'}, status_code=403)
         if not authed(request):
-            return JSONResponse({'detail': 'Enter the PIN shown on the PC.'}, status_code=401)
+            return JSONResponse({'detail': 'Bilgisayarda gösterilen PIN kodunu gir.'}, status_code=401)
         return await call_next(request)
 
     @app.get('/m')
@@ -121,13 +121,13 @@ def attach(app, data, root):
         ip = request.client.host if request.client else '?'
         count, first = fails.get(ip, [0, time.time()])
         if count >= MAX_TRIES and time.time() - first < LOCK_SECONDS:
-            raise HTTPException(429, 'Too many wrong PINs. Try again in a few minutes.')
+            raise HTTPException(429, 'Çok fazla yanlış PIN. Birkaç dakika sonra tekrar dene.')
         if time.time() - first >= LOCK_SECONDS:
             count, first = 0, time.time()
         j = load()
         if not hmac.compare_digest(str(b.get('pin', '')).strip(), j['pin']):
             fails[ip] = [count + 1, first]
-            raise HTTPException(401, 'Wrong PIN.')
+            raise HTTPException(401, 'Yanlış PIN.')
         fails.pop(ip, None)
         resp = JSONResponse({'ok': True})
         resp.set_cookie(COOKIE, token(j), httponly=True, samesite='lax', max_age=30 * 24 * 3600)
@@ -137,7 +137,7 @@ def attach(app, data, root):
     def status(request: Request):
         host = request.client.host if request.client else ''
         if not is_local(host):
-            raise HTTPException(403, 'This is only available on the PC.')
+            raise HTTPException(403, 'Bu yalnızca bilgisayarda kullanılabilir.')
         port = port_of(request)
         on = lan_enabled()
         return {'enabled': on, 'port': port, 'urls': [f'http://{ip}:{port}/m' for ip in lan_ips()] if on else [], 'pin': load()['pin'] if on else None}
@@ -146,7 +146,7 @@ def attach(app, data, root):
     def newpin(request: Request):
         host = request.client.host if request.client else ''
         if not is_local(host):
-            raise HTTPException(403, 'This is only available on the PC.')
+            raise HTTPException(403, 'Bu yalnızca bilgisayarda kullanılabilir.')
         return {'pin': new_pin()['pin']}
 
     @app.get('/manifest.webmanifest')

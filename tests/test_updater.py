@@ -64,7 +64,7 @@ class UpdaterTests(unittest.TestCase):
         with mock.patch.object(updater, 'latest', return_value=SHA_NEW):
             ok, msg = updater.apply(self.root, lambda: True)
         self.assertFalse(ok)
-        self.assertIn('running', msg)
+        self.assertIn('çalışan', msg)
 
     def test_install_replaces_files_keeps_data_and_backs_up(self):
         data = fake_zip({'app.py': 'new', 'requirements.txt': 'a\n', 'extra/new.txt': 'hello', 'data/overwrite.txt': 'NO', 'index.html': 'page'})

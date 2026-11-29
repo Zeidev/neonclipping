@@ -12,7 +12,7 @@ def stub_av():
     import sys, types
     stub = types.ModuleType('av')
     def _unavailable(*a, **k):
-        raise RuntimeError('PyAV is blocked or missing on this computer; NeonClipping decodes audio with FFmpeg instead.')
+        raise RuntimeError('PyAV bu bilgisayarda engelli ya da eksik; NeonClipping sesi bunun yerine FFmpeg ile çözüyor.')
     stub.open = _unavailable
     stub.__neon_stub__ = True
     sys.modules['av'] = stub

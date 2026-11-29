@@ -24,7 +24,7 @@ class PreferenceLearning(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             data=Path(tmp)
             for i in range(8):result=learn.record(data,'clip'+str(i),5,{'words':i/7})
-            self.assertFalse(result['fitted']);self.assertIn('mix',result['message'])
+            self.assertFalse(result['fitted']);self.assertIn('karışık',result['message'])
             with (data/'feedback.jsonl').open('a') as f:f.write('bad json\nnull\n'+json.dumps({'file':'bad','rating':5,'features':{'words':float('nan')}})+'\n')
             self.assertEqual(len(learn.ratings(data)),8)
             (data/'weights.json').write_text('[1,2]')

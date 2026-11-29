@@ -29,7 +29,7 @@ MAX_RANGE=7200      # longest part that can be imported at once
 class TooLong(RuntimeError):
     def __init__(self,duration,title=''):
         self.duration=duration;self.title=title
-        super().__init__(f'This video is {duration/3600:.1f} hours long. Pick the part you need (up to {MAX_RANGE//3600} hours) instead of downloading all of it.')
+        super().__init__(f'Bu video {duration/3600:.1f} saat uzunluğunda. Tümünü indirmek yerine ihtiyacın olan bölümü seç (en fazla {MAX_RANGE//3600} saat).')
 def prefer_whole_download(total, window):
     """A ranged FFmpeg download runs at about real time (measured: 190 s of video in 107 s). A short video, or a part that is most of a
     video up to 2 hours, is much faster to download whole with the normal downloader and cut afterwards."""
@@ -45,9 +45,9 @@ def parse_range(body):
     """(start,end) in seconds from a request body, or None when no part was asked for. Raises ValueError with a readable message."""
     if body.get('start') in (None,'') and body.get('end') in (None,''):return None
     try:start=float(body.get('start') or 0);end=float(body.get('end'))
-    except (TypeError,ValueError):raise ValueError('Start and end must be numbers of seconds.')
-    if not (start==start and end==end) or start<0 or end<=start:raise ValueError('End must be after start.')
-    if end-start>MAX_RANGE:raise ValueError(f'Pick at most {MAX_RANGE//3600} hours at once.')
+    except (TypeError,ValueError):raise ValueError('Başlangıç ve bitiş saniye cinsinden sayı olmalı.')
+    if not (start==start and end==end) or start<0 or end<=start:raise ValueError('Bitiş, başlangıçtan sonra olmalı.')
+    if end-start>MAX_RANGE:raise ValueError(f'Bir seferde en fazla {MAX_RANGE//3600} saat seç.')
     return start,end
 from highlights import rank
 import smart
@@ -70,13 +70,13 @@ def attach(app,DATA,state,probe):
         try:
             record=json.loads(f.read_text(encoding='utf-8'));job=f.name.split('.')[0]
             if record.get('status') in ('running','queued'):
-                record.update(status='error',error='Studio restarted during processing. Please retry.')
+                record.update(status='error',error='İşlem sırasında Studio yeniden başladı. Lütfen tekrar dene.')
             state[job]=record
         except (ValueError,OSError):pass
     def source_path(id):
-        if not id or not id.isalnum():raise HTTPException(400,'Upload or import a video first.')
+        if not id or not id.isalnum():raise HTTPException(400,'Önce bir video yükle ya da içe aktar.')
         p=DATA/(id+'.mp4')
-        if not p.exists():raise HTTPException(404,'Source video is unavailable.')
+        if not p.exists():raise HTTPException(404,'Kaynak video kullanılamıyor.')
         return p
     def download(url,job,height=DEFAULT_SOURCE_HEIGHT,window=None):
         height=source_height(height)
@@ -89,14 +89,14 @@ def attach(app,DATA,state,probe):
                     if cached.exists():probe(cached);return cached.stem,cached
             except (OSError,ValueError,subprocess.SubprocessError):pass
         if not window:
-            state.get(job,{}).update(stage='Checking video length…',message='Checking video length…')
+            state.get(job,{}).update(stage='Video uzunluğu kontrol ediliyor…',message='Video uzunluğu kontrol ediliyor…')
             # Never pull a whole very long video: ask for the part instead.
             with ytdl.YDL({'quiet':True,'no_warnings':True,'skip_download':True,'socket_timeout':12,'retries':1,'noplaylist':True}) as y:info=y.extract_info(url,download=False)
             if float(info.get('duration') or 0)>LONG_SECONDS:raise TooLong(float(info['duration']),info.get('title',''))
         ranged=window
         if window:
             try:
-                state.get(job,{}).update(stage='Checking video length…',message='Checking video length…')
+                state.get(job,{}).update(stage='Video uzunluğu kontrol ediliyor…',message='Video uzunluğu kontrol ediliyor…')
                 with ytdl.YDL({'quiet':True,'no_warnings':True,'skip_download':True,'socket_timeout':12,'retries':1,'noplaylist':True}) as y:info=y.extract_info(url,download=False)
                 if prefer_whole_download(info.get('duration'),window):ranged=None      # fast whole download, cut afterwards
             except Exception:pass
@@ -105,12 +105,12 @@ def attach(app,DATA,state,probe):
         def progress(event):
             if event.get('status')=='downloading':
                 got=event.get('downloaded_bytes',0);total=event.get('total_bytes') or event.get('total_bytes_estimate') or 0
-                info=event.get('info_dict') or {};kind='video' if info.get('vcodec') not in (None,'none') else 'audio'
+                info=event.get('info_dict') or {};kind='video' if info.get('vcodec') not in (None,'none') else 'ses'
                 shown=f"{info.get('height')}p" if info.get('height') else quality_label(height)
                 speed=event.get('speed') or 0;eta=event.get('eta')
-                msg=f'Downloading {shown} {kind}: {got/1048576:.0f}'+(f' / {total/1048576:.0f}' if total else '')+' MB'+(f' · {speed/1048576:.1f} MB/s' if speed else '')+(f' · {int(eta)//60}m {int(eta)%60:02d}s left' if eta else '')
+                msg=f'İndiriliyor {shown} {kind}: {got/1048576:.0f}'+(f' / {total/1048576:.0f}' if total else '')+' MB'+(f' · {speed/1048576:.1f} MB/s' if speed else '')+(f' · {int(eta)//60}dk {int(eta)%60:02d}sn kaldı' if eta else '')
                 state[job].update(message=msg,stage=msg,progress=min(.3,got/total*.3) if total else .1)
-            elif event.get('status')=='finished':state[job].update(message='Merging source video',stage='Merging source video')
+            elif event.get('status')=='finished':state[job].update(message='Kaynak video birleştiriliyor',stage='Kaynak video birleştiriliyor')
         options={'noplaylist':True,'format':source_format(height),
                  'outtmpl':str(directory/'source.%(ext)s'),'merge_output_format':'mp4','socket_timeout':15,'retries':2,'fragment_retries':2,
                  'extractor_retries':1,'progress_hooks':[progress],'quiet':True,'no_warnings':True}
@@ -129,7 +129,7 @@ def attach(app,DATA,state,probe):
             while beat['on']:
                 time.sleep(5);idle=time.monotonic()-beat['t']
                 if beat['on'] and not beat['pause'] and idle>=45 and job in state:
-                    msg=f'No data received for {int(idle)} s. The network or YouTube may be blocking this download. Wait, try again, or upload the MP4 instead.'
+                    msg=f'{int(idle)} sn boyunca veri alınamadı. Ağ ya da YouTube bu indirmeyi engelliyor olabilir. Bekle, tekrar dene ya da MP4 dosyasını yükle.'
                     state[job].update(message=msg,stage=msg)
         threading.Thread(target=watchdog,daemon=True).start()
         def growth():
@@ -139,14 +139,14 @@ def attach(app,DATA,state,probe):
                 try:size=sum(f.stat().st_size for f in directory.iterdir() if f.is_file())
                 except OSError:continue
                 if ranged and size>0 and beat['on'] and job in state:
-                    msg=f'Downloading the part with FFmpeg: {size/1048576:.0f} MB so far, {int(time.monotonic()-started)} s (long parts take a few minutes)'
+                    msg=f'Bölüm FFmpeg ile indiriliyor: şu ana kadar {size/1048576:.0f} MB, {int(time.monotonic()-started)} sn (uzun bölümler birkaç dakika sürer)'
                     state[job].update(message=msg,stage=msg,progress=.12)
         threading.Thread(target=growth,daemon=True).start()
         try:
             with ytdl.YDL(options) as downloader:downloader.download([url])
         finally:beat['on']=False
         src=next((p for p in directory.iterdir() if p.suffix in ('.mp4','.mkv','.webm')),None)
-        if src is None:raise RuntimeError('Download produced no playable file. Upload the original MP4 instead.')
+        if src is None:raise RuntimeError('İndirme oynatılabilir bir dosya üretmedi. Bunun yerine orijinal MP4 dosyasını yükle.')
         if src.suffix=='.mp4':shutil.move(str(src),str(target))
         else:
             # VP9/AV1 (4K) usually arrives as mkv/webm: remux without re-encoding first (fast, lossless); re-encode only if that fails.
@@ -157,7 +157,7 @@ def attach(app,DATA,state,probe):
                 if result.returncode:raise RuntimeError(result.stderr[-500:])
         if window and not ranged:
             full=DATA/(job+'.full.mp4');target.replace(full)
-            state.get(job,{}).update(stage='Cutting your part…',message='Cutting your part…')
+            state.get(job,{}).update(stage='Bölümün kesiliyor…',message='Bölümün kesiliyor…')
             cut=subprocess.run(['ffmpeg','-y','-v','error','-ss',str(window[0]),'-t',str(window[1]-window[0]),'-i',str(full),'-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',str(target)],capture_output=True,text=True,timeout=3600)
             full.unlink(missing_ok=True)
             if cut.returncode:raise RuntimeError(cut.stderr[-500:])
@@ -170,7 +170,7 @@ def attach(app,DATA,state,probe):
         if url:
             try:valid=allowed(url)
             except ValueError:valid=False
-            if not valid:raise HTTPException(400,'Paste a full YouTube, Twitch or Kick video URL.')
+            if not valid:raise HTTPException(400,'Tam bir YouTube, Twitch ya da Kick video URL\'si yapıştır.')
             return url,None
         id=str(body.get('id',''));return '',source_path(id)
 
@@ -184,24 +184,24 @@ def attach(app,DATA,state,probe):
     @app.post('/link')
     def import_link(body:dict):
         url,_=new_source(body)
-        if not url:raise HTTPException(400,'Paste a video link.')
+        if not url:raise HTTPException(400,'Bir video bağlantısı yapıştır.')
         try:window=parse_range(body)
         except ValueError as error:raise HTTPException(400,str(error))
         try:      # get ready for Make clips (info + YouTube captions) while settings are chosen; no clips are made here
             import prefetch, ytdl
             prefetch.start(url,lambda o:ytdl.YDL({'noplaylist':True,'quiet':True,'no_warnings':True,'socket_timeout':20,**o}))
         except Exception:pass
-        job=uuid.uuid4().hex;save(job,{'status':'running','stage':'Import starting','message':'Getting preview frames; download runs in background','preview_status':'loading','url':url,'source_offset':window[0] if window else 0})
+        job=uuid.uuid4().hex;save(job,{'status':'running','stage':'İçe aktarma başlıyor','message':'Önizleme kareleri alınıyor; indirme arka planda çalışıyor','preview_status':'loading','url':url,'source_offset':window[0] if window else 0})
         def preview_work():
             try:prepare(url,job,DATA,probe,lambda fields:save(job,fields))
-            except Exception as error:save(job,{'preview_status':'unavailable','preview_error':'Early frames unavailable; full download continues. '+str(error)[-150:]})
+            except Exception as error:save(job,{'preview_status':'unavailable','preview_error':'Erken kareler kullanılamıyor; tam indirme devam ediyor. '+str(error)[-150:]})
         threading.Thread(target=preview_work,daemon=True).start()
         def work():
             try:
                 id,p=download(url,job,body.get('source_height'),window=window);save(job,{'status':'done','id':id,**probe(p)})
             except TooLong as error:save(job,{'status':'needs_range','duration_total':error.duration,'title':error.title,'message':str(error),'max_range':MAX_RANGE})
             except Exception as error:      # plain words for the common failures
-                import friendly;plain,original=friendly.explain(str(error)[-500:]);save(job,{'status':'error','error':plain if plain!=original else 'Import failed. Try the original MP4. '+original,'error_detail':original})
+                import friendly;plain,original=friendly.explain(str(error)[-500:]);save(job,{'status':'error','error':plain if plain!=original else 'İçe aktarma başarısız. Orijinal MP4 dosyasını dene. '+original,'error_detail':original})
         threading.Thread(target=work,daemon=True).start();return {'job':job}
 
     @app.get('/preview/{job}/{index}')
@@ -215,19 +215,19 @@ def attach(app,DATA,state,probe):
     def analyze(body:dict):
         url,src=new_source(body);b_lang=body.get('language') or None
         try:count=max(1,min(12,int(body.get('count',4))));length=max(5,min(120,float(body.get('length',30))))
-        except (TypeError,ValueError):raise HTTPException(400,'Choose a valid clip count and length.')
-        if not (5<=length<=120):raise HTTPException(400,'Choose a valid clip length.')
-        job=uuid.uuid4().hex;save(job,{'id':job,'status':'running','stage':'Starting local analysis','progress':0,'source':{'url':url}})
+        except (TypeError,ValueError):raise HTTPException(400,'Geçerli bir klip sayısı ve uzunluğu seç.')
+        if not (5<=length<=120):raise HTTPException(400,'Geçerli bir klip uzunluğu seç.')
+        job=uuid.uuid4().hex;save(job,{'id':job,'status':'running','stage':'Yerel analiz başlıyor','progress':0,'source':{'url':url}})
         def work():
             began=time.monotonic()
             try:
                 source_id,p=download(url,job,body.get('source_height')) if url else (src.stem,src)
                 meta=probe(p)
-                state[job].update(source_id=source_id,stage='Scanning movement and audio locally',progress=.3)
-                def report(seconds):state[job].update(progress=min(.95,.3+.65*seconds/max(meta['duration'],1)),stage=f'Scanning movement + audio: {int(seconds)} / {int(meta["duration"])} seconds')
+                state[job].update(source_id=source_id,stage='Hareket ve ses yerel olarak taranıyor',progress=.3)
+                def report(seconds):state[job].update(progress=min(.95,.3+.65*seconds/max(meta['duration'],1)),stage=f'Hareket + ses taranıyor: {int(seconds)} / {int(meta["duration"])} saniye')
                 clips,engine=smart.find(p,meta['duration'],count,length,lambda f,m:state[job].update(progress=f,stage=m),b_lang,DATA,float(body.get('min_len',length*.5)))
-                save(job,{'id':job,'status':'done','stage':'Candidates ready','progress':1,'source_id':source_id,'source':{'url':url},
-                          'title':'Imported video' if url else 'Uploaded video','clips':clips,'engine':engine,
+                save(job,{'id':job,'status':'done','stage':'Adaylar hazır','progress':1,'source_id':source_id,'source':{'url':url},
+                          'title':'İçe aktarılan video' if url else 'Yüklenen video','clips':clips,'engine':engine,
                           'elapsed_seconds':round(time.monotonic()-began,2),'meta':meta})
             except Exception as error:
                 import friendly;plain,original=friendly.explain(str(error)[-700:]);save(job,{'id':job,'status':'error','error':plain,'error_detail':original})
@@ -235,7 +235,7 @@ def attach(app,DATA,state,probe):
 
     @app.get('/analysis/{job}')
     def analysis_status(job:str):
-        if job not in state:raise HTTPException(404,'Analysis unavailable after restart. Please retry.')
+        if job not in state:raise HTTPException(404,'Yeniden başlatmadan sonra analiz kullanılamıyor. Lütfen tekrar dene.')
         return state[job]
 
     @app.get('/highlights')

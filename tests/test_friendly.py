@@ -10,15 +10,16 @@ class Friendly(unittest.TestCase):
 
     def test_common_failures_become_plain_sentences(self):
         cases = {
-            'ERROR: [youtube] abc: Private video. Sign in if you\'ve been granted access': 'private',
-            'ERROR: [youtube] abc: Video unavailable': 'not available',
-            "OSError: [Errno 28] No space left on device": 'disk is full',
-            'urllib.error.URLError: <urlopen error [Errno 11001] getaddrinfo failed>': 'No internet',
-            "ERROR: Unsupported URL: https://example.com/page": 'not a video',
+            'ERROR: [youtube] abc: Private video. Sign in if you\'ve been granted access': 'gizli',
+            'ERROR: [youtube] abc: Video unavailable': 'mevcut değil',
+            "OSError: [Errno 28] No space left on device": 'diskin dolu',
+            'urllib.error.URLError: <urlopen error [Errno 11001] getaddrinfo failed>': 'nternet yok',
+            "ERROR: Unsupported URL: https://example.com/page": 'video değil',
             "FileNotFoundError: [WinError 2] The system cannot find the file specified: 'ffmpeg' not found": 'FFmpeg',
-            'ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users.': 'age-restricted',
-            'ERROR: This video is not available in your country': 'blocked in your country',
+            'ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users.': 'yaş kısıtlamalı',
+            'ERROR: This video is not available in your country': 'engelli',
         }
+        # markers are matched lowercased: "İ".lower() keeps a combining dot, so the internet case starts at "nternet"
         for raw, key in cases.items():
             self.assertIn(key.lower(), self.plain(raw).lower(), raw)
             self.assertIn('\n', self.plain(raw))                    # English line + Hinglish line

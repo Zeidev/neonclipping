@@ -5,26 +5,26 @@ only in Best. Any single feature can still be switched on or off by hand in any 
 fast and a strong PC can add one heavy thing without going to Best.
 """
 MODES = ('fast', 'balanced', 'deep')
-LABELS = {'fast': 'Fast', 'balanced': 'Balanced', 'deep': 'Best'}
+LABELS = {'fast': 'Hızlı', 'balanced': 'Dengeli', 'deep': 'En iyi'}
 
 # key, name, one plain line, load (light / medium / heavy), modes it is on in by default
 CATALOG = [
-    ('hinglish', 'Hinglish captions', 'Hindi written in English letters, chat style (ja raha hoon).', 'light', MODES),
-    ('your_words', 'Your words', 'Names and words you fixed once are spelled right every time.', 'light', MODES),
-    ('full_thought', 'Clean endings', 'Clips end where the sentence ends, never on "aur" or "matlab".', 'light', MODES),
-    ('game_aware', 'Game aware', 'Knows GTA 6, BGMI, Free Fire...: better hooks and the game hashtags.', 'light', MODES),
-    ('post_text', 'Post text', 'Punch words lit up in captions, hashtags and a one-line description.', 'light', MODES),
-    ('most_replayed', 'Most replayed', 'Uses YouTube\'s "most replayed" hills on popular videos.', 'light', MODES),
-    ('game_sounds', 'Game sounds', 'Gunfire, explosions and crashes count, even if the streamer is quiet.', 'light', MODES),
-    ('chat_replay', 'Chat replay', 'Reads a finished stream\'s chat: where it exploded and why (funny, hype, fail).', 'light', MODES),
-    ('skip_frozen', 'Skip frozen screens', 'No clips from ads, "be right back" or loading screens.', 'light', MODES),
-    ('rerank', 'Compare the best', 'The AI compares the best moments side by side before choosing.', 'light', MODES),
-    ('caption_fix', 'AI spelling fix', 'The AI fixes numbers, names and spellings in captions, word by word.', 'medium', ('balanced', 'deep')),
-    ('whole_pass', 'AI reads everything', 'The AI reads the whole talk, so quiet funny lines are not missed.', 'medium', ('balanced', 'deep')),
-    ('fair_order', 'Fair comparing', 'The comparison is done twice in opposite order, so no clip loses for being last.', 'heavy', ('deep',)),
-    ('facecam_check', 'Verify facecam', 'Checks a single facecam crop with a local Gemma vision model, when installed.', 'medium', ()),
-    ('face_reaction', 'Facecam reactions', 'Optional Best-mode cue from a visible laugh or surprise in one frame.', 'heavy', ()),
-    ('deep_scan', 'Full video scan', 'Downloads the whole video and scans every frame for movement (slow, most thorough).', 'heavy', ('deep',)),
+    ('hinglish', 'Hinglish altyazılar', 'Hintçe, Latin harfleriyle, sohbet üslubunda (ja raha hoon).', 'light', MODES),
+    ('your_words', 'Senin kelimelerin', 'Bir kez düzelttiğin adlar ve kelimeler her seferinde doğru yazılır.', 'light', MODES),
+    ('full_thought', 'Temiz sonlar', 'Klipler cümlenin bittiği yerde biter, asla "aur" veya "matlab" üzerinde kesilmez.', 'light', MODES),
+    ('game_aware', 'Oyunu tanır', 'GTA 6, BGMI, Free Fire... bilir: daha iyi kancalar ve oyun hashtag\'leri.', 'light', MODES),
+    ('post_text', 'Paylaşım metni', 'Vurucu kelimeler altyazıda parlar; hashtag\'ler ve tek satır açıklama hazır.', 'light', MODES),
+    ('most_replayed', 'En çok tekrar izlenen', 'Popüler videolarda YouTube\'un "en çok tekrar izlenen" tepelerini kullanır.', 'light', MODES),
+    ('game_sounds', 'Oyun sesleri', 'Silah sesleri, patlamalar ve çarpmalar sayılır, yayıncı sessiz olsa bile.', 'light', MODES),
+    ('chat_replay', 'Sohbet tekrarı', 'Bitmiş yayının sohbetini okur: nerede patladı ve neden (komik, heyecan, fail).', 'light', MODES),
+    ('skip_frozen', 'Donmuş ekranları atla', 'Reklam, "hemen dönüyorum" veya yükleme ekranlarından klip çıkmaz.', 'light', MODES),
+    ('rerank', 'En iyileri karşılaştır', 'AI seçmeden önce en iyi anları yan yana karşılaştırır.', 'light', MODES),
+    ('caption_fix', 'AI yazım düzeltmesi', 'AI altyazıdaki sayıları, adları ve yazımları kelime kelime düzeltir.', 'medium', ('balanced', 'deep')),
+    ('whole_pass', 'AI her şeyi okur', 'AI konuşmanın tamamını okur, böylece sessiz komik satırlar kaçmaz.', 'medium', ('balanced', 'deep')),
+    ('fair_order', 'Adil karşılaştırma', 'Karşılaştırma ters sırayla iki kez yapılır, hiçbir klip sonuncu olduğu için kaybetmez.', 'heavy', ('deep',)),
+    ('facecam_check', 'Facecam doğrula', 'Kuruluysa tek bir facecam kırpmasını yerel Gemma görüntü modeliyle kontrol eder.', 'medium', ()),
+    ('face_reaction', 'Facecam tepkileri', 'İsteğe bağlı En iyi modu ipucu: tek karede görünen gülüş veya şaşkınlık.', 'heavy', ()),
+    ('deep_scan', 'Tüm videoyu tara', 'Tüm videoyu indirir ve her kareyi hareket için tarar (yavaş, en kapsamlı).', 'heavy', ('deep',)),
 ]
 KEYS = [row[0] for row in CATALOG]
 

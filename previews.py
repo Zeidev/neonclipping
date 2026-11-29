@@ -29,7 +29,7 @@ def prepare(url,job,data,probe,publish):
     with ytdl.YDL({'quiet':True,'no_warnings':True,'skip_download':True,'socket_timeout':12,'retries':1}) as y:
         info=y.extract_info(url,download=False)
     duration=float(info.get('duration') or 0)
-    if not duration:raise RuntimeError('Replay duration unavailable. Wait for download or upload an MP4.')
+    if not duration:raise RuntimeError('Tekrar oynatma süresi kullanılamıyor. İndirmeyi bekle ya da bir MP4 yükle.')
     meta={'w':info.get('width') or 1280,'h':info.get('height') or 720,'duration':duration,'title':info.get('title','Video')}
     boards=[f for f in info.get('formats',[]) if f.get('protocol')=='mhtml' and f.get('fragments') and f.get('fps')]
     if boards:
@@ -47,7 +47,7 @@ def prepare(url,job,data,probe,publish):
         return
     # Non-storyboard providers: seek a few frames from their low-resolution stream.
     formats=[f for f in info.get('formats',[]) if f.get('vcodec') not in (None,'none') and f.get('url') and f.get('height',9999)<=480]
-    if not formats:raise RuntimeError('Early frames unavailable for this provider. Download continues.')
+    if not formats:raise RuntimeError('Bu sağlayıcı için erken kareler kullanılamıyor. İndirme devam ediyor.')
     stream=max(formats,key=lambda f:f.get('height',0))
     for i,fraction in enumerate((.08,.3,.6,.85)):
         t=duration*fraction;out=folder/f'{i}.jpg'
