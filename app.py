@@ -11,7 +11,7 @@ import encoders  # picks NVENC / VideoToolbox / x264 by what works on this compu
 import languages
 import yt_dlp
 from standalone import attach, source_height, source_format, quality_label, LONG_SECONDS
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, HTTPException, Request
 from fastapi.responses import HTMLResponse, FileResponse
 import uvicorn
 import math
@@ -51,8 +51,46 @@ def native_layouts(top:float=.32,aspect:str='vertical',resolution:int=1080):
   return [{'id':key,'name':name,'description':description,**geometry(key,top,width,height),**text_positions(key,top,width=width,height=height)} for key,name,description in CATALOG]
  except ValueError as e:raise HTTPException(400,str(e))
 
+def upload_room(size=0):
+ """Free bytes on the data drive, refusing the upload plainly when the video would not fit beside its clips.
+ A source video and the clips cut from it live on the same drive, so the room needed is the file plus a margin."""
+ free_=shutil.disk_usage(DATA).free
+ if size and free_<size+1024**3:
+  raise HTTPException(507,'Diske sığmıyor. Video %.1f GB, boş alan %.1f GB, gereken en az %.1f GB. Klipler kaynağın yanında üretilir, bu yüzden video boyutundan biraz fazlası gerekir. Sol kenar çubuğunda Depolama kartını aç, temizleme düğmelerine bas ya da veri klasörünü daha boş bir sürücüye taşı, sonra tekrar dene. Disk bhar gaya hai: Depolama kholo, clean-up dabao, ya data folder doosre drive par shift karo.'%(size/1024**3,free_/1024**3,(size+1024**3)/1024**3))
+ return free_
+
+@app.post('/upload/stream')
+async def upload_stream(request:Request):
+ """Upload a long video by sending the file as the raw request body. Bytes land in the data folder once, so peak
+ disk use is one copy. The multipart route (kept below for older clients and the e2e tests) made Starlette spool a
+ whole copy into %TEMP% first: a 3-4 hour video then needed twice its size and died with a bare 500."""
+ try:size=int(request.headers.get('content-length') or 0)
+ except ValueError:size=0
+ free_=upload_room(size) if size else shutil.disk_usage(DATA).free
+ id=uuid.uuid4().hex;p=DATA/(id+'.mp4');written=0
+ def full():
+  return HTTPException(507,'Disk yüklerken doldu (%0.1f GB yazıldı). Sol kenar çubuğunda Depolama kartını aç, temizleme düğmelerine bas, sonra dosyayı tekrar yükle. Disk upload ke dauraan bhar gaya: Depolama kholo, clean-up dabao, phir dobara upload karo.'%(written/1024**3))
+ try:
+  with p.open('wb') as out:
+   async for chunk in request.stream():
+    if not chunk:continue
+    out.write(chunk);written+=len(chunk)
+    if written>free_-1024**3:raise full()
+ except HTTPException:
+  p.unlink(missing_ok=True);raise
+ except OSError:
+  p.unlink(missing_ok=True);raise full()
+ if not written:
+  p.unlink(missing_ok=True);raise HTTPException(400,'Dosya boş görünüyor. Başka bir video dosyası seç.')
+ try:m=probe(p)
+ except Exception:
+  p.unlink(missing_ok=True);raise HTTPException(400,'Oynatılabilir bir video dosyası seç.')
+ return {'id':id,**m}
+
 @app.post('/upload')
 async def upload(file:UploadFile=File(...)):
+ """Form-data upload. Kept for older clients; the page now posts the file to /upload/stream instead."""
+ upload_room(int(getattr(file,'size',0) or 0))
  id=uuid.uuid4().hex;p=DATA/(id+'.mp4')
  with p.open('wb') as out:
   while b:=await file.read(4*1024*1024):out.write(b)

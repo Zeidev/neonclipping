@@ -71,8 +71,8 @@
     if(!results.length)note('Eşleşen görüntü yok.');
   }catch(e){note(e.message);}};
   el('file').onchange=async()=>{const file=el('file').files[0];if(!file)return;
-    try{const form=new FormData();form.append('file',file);note('Yerel dosya içe aktarılıyor…');
-      const response=await fetch('/upload',{method:'POST',body:form});const info=await response.json();
+    try{note('Yerel dosya içe aktarılıyor… '+(file.size/1024**3).toFixed(1)+' GB · pencereyi kapatma');
+      const response=await fetch('/upload/stream',{method:'POST',headers:{'Content-Type':'video/mp4'},body:file});const info=await response.json().catch(()=>({}));
       if(!response.ok)throw Error(info.detail||'İçe aktarma başarısız oldu.');
       imported.set(info.id,file.name);await sources();el('source').value=info.id;note('Kaynak hazır.');
     }catch(e){note(e.message);}finally{el('file').value='';}};
