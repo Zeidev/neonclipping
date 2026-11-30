@@ -29,6 +29,7 @@ __pycache__/
 !docs/*.md
 !install.ps1
 !install.sh
+!guncelle.ps1
 !NeonClipping-Setup.bat
 !docs/.nojekyll
 !docs/*.mp4
