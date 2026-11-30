@@ -145,7 +145,9 @@ def cover_image(id:str):
 @app.get('/assets/{name}')
 def assets(name:str):
  if name not in ('app.js','style.css','extras.js','transcripts.js','vision.js','report.js','studio.js','composer.js','composer.css','sidebar.js','library.js','right-bar.js','right-bar.css','editor.js','editor.css','capdraw.js','modes.js','modes.css','campaigns.js','campaigns.css','youtube-feed.js','youtube-feed.css'):raise HTTPException(404)
- return FileResponse(ROOT/name)
+ # no-cache, not no-store: after an update restarts the app the page must never keep running the previous app.js,
+ # which is what made a fixed page still show the old status line. Revalidation keeps reloads cheap (304).
+ return FileResponse(ROOT/name,headers={'Cache-Control':'no-cache'})
 @app.get('/text/{id}/{kind}')
 def text_file(id:str,kind:str):
  if not id.isalnum() or kind not in ('srt','ass','vtt'):raise HTTPException(404)
