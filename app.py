@@ -4,6 +4,7 @@ import json, subprocess, uuid, threading, shutil
 import sys
 import time
 import os
+from urllib.parse import unquote
 import compat    # first: PyAV 19 shim and a portable FFmpeg when none is installed
 import ytdl      # then: keeps yt-dlp fresh before it is imported, and handles YouTube's bot check
 import report    # local error log + "Report a problem"
@@ -69,6 +70,34 @@ def upload_room(size=0):
   raise HTTPException(507,'Diske sığmıyor. Video %.1f GB, boş alan %.1f GB, gereken en az %.1f GB. Klipler kaynağın yanında üretilir, bu yüzden video boyutundan biraz fazlası gerekir. Sol kenar çubuğunda Depolama kartını aç, temizleme düğmelerine bas ya da veri klasörünü daha boş bir sürücüye taşı, sonra tekrar dene. Disk bhar gaya hai: Depolama kholo, clean-up dabao, ya data folder doosre drive par shift karo.'%(size/1024**3,free_/1024**3,(size+1024**3)/1024**3))
  return free_
 
+LAST_FILE='.last-upload.json'      # the upload that finished last, kept beside the videos it describes
+def upload_name(value):
+ """The file name the person picked, sent in X-File-Name (URL-encoded, so a name in any script survives the header).
+  It is only ever shown back, but it is cleared of anything that could look like a path or break the line it is shown on."""
+ try:name=unquote(value or '')
+ except Exception:name=''
+ return ''.join(c for c in name if c.isprintable() and c not in '\\/:*?"<>|')[:120].strip()
+
+def remember_upload(entry):
+ """Write down the video that was just added. A page can be reloaded from under a person: the in-app update restarts
+  the app, and the page then comes back empty while the file sits in the data folder, so every step answers "add a video".
+  /last-upload hands this record back and the page picks its source up again."""
+ try:(DATA/LAST_FILE).write_text(json.dumps(entry),encoding='utf-8')
+ except OSError:pass
+
+def last_upload():
+ """The last uploaded source, or {} when there is nothing usable to hand back. A record only counts while the video it
+  names is still on disk, so a page never restores a source that was deleted from the storage card."""
+ try:entry=json.loads((DATA/LAST_FILE).read_text(encoding='utf-8'))
+ except (OSError,ValueError):return {}
+ if not isinstance(entry,dict):return {}
+ key=str(entry.get('id') or '')
+ if not key.isalnum() or not (DATA/(key+'.mp4')).exists():return {}
+ return {**entry,'id':key,'name':str(entry.get('name') or '')}
+
+@app.get('/last-upload')
+def last_upload_route():return last_upload()
+
 @app.post('/upload/stream')
 async def upload_stream(request:Request):
  """Upload a long video by sending the file as the raw request body. Bytes land in the data folder once, so peak
@@ -101,7 +130,9 @@ async def upload_stream(request:Request):
   except Exception:
    part.unlink(missing_ok=True);raise HTTPException(400,'Oynatılabilir bir video dosyası seç.')
   os.replace(part,p)
-  return {'id':id,**m}
+  entry={'id':id,**m,'name':upload_name(request.headers.get('x-file-name')),'size':written,'at':time.time()}
+  remember_upload(entry)
+  return entry
  finally:
   UPLOAD['active']-=1
 
@@ -121,7 +152,9 @@ async def upload(file:UploadFile=File(...)):
   except Exception:
    part.unlink(missing_ok=True);raise HTTPException(400,'Oynatılabilir bir video dosyası seç.')
   os.replace(part,p)
-  return {'id':id,**m}
+  entry={'id':id,**m,'name':upload_name(getattr(file,'filename',None)),'size':p.stat().st_size,'at':time.time()}
+  remember_upload(entry)
+  return entry
  finally:
   UPLOAD['active']-=1
 @app.get('/media/{id}')
