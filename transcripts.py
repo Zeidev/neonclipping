@@ -6,11 +6,32 @@ import threading
 import unicodedata
 import uuid
 
-def cached_source(data,path,language=None):
+def cached_record(data,path,language=None):
+    """The stored transcript for this source, or None. Same identity the /transcripts routes use, so an uploaded
+    subtitle file is found by Make clips without transcribing anything."""
     st=path.stat();key=hashlib.sha256(f'{path.stem}:{st.st_size}:{st.st_mtime_ns}:{language}'.encode()).hexdigest()
     cache=data/'transcripts'/(key+'.json')
-    if cache.exists():return json.loads(cache.read_text(encoding='utf-8')).get('words')
+    if cache.exists():return json.loads(cache.read_text(encoding='utf-8'))
     return None
+
+def cached_source(data,path,language=None):
+    record=cached_record(data,path,language)
+    return record.get('words') if record else None
+
+def stamp(value):
+    """Seconds -> h:mm:ss for a plain sentence."""
+    value=max(0,float(value));hours,rest=divmod(int(value),3600);minutes,seconds=divmod(rest,60)
+    return f'{hours}:{minutes:02}:{seconds:02}'
+
+def coverage_warning(words,duration):
+    """Say so before Make clips runs when the file only covers part of the video: the rest gets no AI pass."""
+    if not words or not duration:return ''
+    last=float(words[-1]['end']);first=float(words[0]['start'])
+    if last<duration*.8:
+        return f'Altyazı videonun tamamını kapsamıyor: son satır {stamp(last)}, video {stamp(duration)}. Dosya videonun başka bir sürümüne aitse "kaydırma" alanıyla zamanları kaydır; kapsanmayan bölümde öne çıkan an bulunamaz.'
+    if first>60:
+        return f'İlk altyazı satırı {stamp(first)} saniyede başlıyor. Videonun başı sessizse sorun değil; değilse "kaydırma" alanını kullan.'
+    return ''
 
 def search(words,query='',limit=100,offset=0):
     """Phrase search across word/cue boundaries, with real source timestamps."""
@@ -34,14 +55,17 @@ def search(words,query='',limit=100,offset=0):
     return hits
 
 def attach(app,data,state,probe,transcribe):
-    from fastapi import HTTPException
+    from fastapi import HTTPException, Request
     folder=data/'transcripts';folder.mkdir(exist_ok=True)
     lock=threading.Lock();active={}
-    def source(body):
+    def source(body,any_language=False):
         name=str(body.get('id',''))
-        if not name.isalnum() or not (data/(name+'.mp4')).exists():raise HTTPException(400,'Load a source video first.')
+        if not name.isalnum() or not (data/(name+'.mp4')).exists():raise HTTPException(400,'Önce bir video yükle.')
         path=data/(name+'.mp4');duration=float(probe(path)['duration']);language=body.get('language') or None
-        if language not in (None,'hi','hinglish','en'):raise HTTPException(400,'Choose a supported transcript language.')
+        if any_language:
+            import languages
+            if not languages.valid(language):raise HTTPException(400,'Listeden geçerli bir konuşma dili seç.')
+        elif language not in (None,'hi','hinglish','en'):raise HTTPException(400,'Choose a supported transcript language.')
         st=path.stat();key=hashlib.sha256(f'{name}:{st.st_size}:{st.st_mtime_ns}:{language}'.encode()).hexdigest()
         return name,path,duration,language,key
     def write(key,record):
@@ -68,6 +92,41 @@ def attach(app,data,state,probe,transcribe):
             if not words:raise ValueError('No words fall within the source video.')
             with lock:write(key,{'key':key,'source_id':name,'duration':duration,'language':language,'words':words,'origin':'Imported word-timed transcript' if 'words' in body else 'Imported subtitles (estimated within-cue word timings)'})
             return read(key)
+        except (ValueError,TypeError,KeyError,OverflowError) as error:raise HTTPException(400,str(error))
+    @app.post('/transcripts/subtitles')
+    async def subtitle_upload(request:Request):
+        """The source's own .srt/.vtt/.ass file. The highlight pass and every clip then read this text instead of running
+        speech recognition, which is the slow step on a 3-4 hour recording."""
+        from subtitles import cues,decode,words_from,write_track
+        name,path,duration,language,key=source({'id':request.query_params.get('id',''),
+                                                'language':request.query_params.get('language') or None},any_language=True)
+        try:
+            try:shift=float(request.query_params.get('shift') or 0)
+            except (TypeError,ValueError):raise ValueError('Kaydırma değeri bir sayı olmalı (saniye).')
+            if not math.isfinite(shift) or abs(shift)>3600:raise ValueError('Kaydırma -3600 ile 3600 saniye arasında olmalı.')
+            try:declared=int(request.headers.get('content-length') or 0)
+            except ValueError:declared=0
+            if declared>8*1024*1024:raise ValueError('Altyazı dosyası 8 MB’den büyük olamaz.')
+            raw=await request.body()
+            if not raw.strip():raise ValueError('Dosya boş görünüyor.')
+            if len(raw)>8*1024*1024:raise ValueError('Altyazı dosyası 8 MB’den büyük olamaz.')
+            try:track=cues(decode(raw))
+            except ValueError:raise ValueError('Bu dosyada altyazı satırı bulunamadı. .srt, .vtt veya .ass dosyası seç.')
+            if len(track)>20000:raise ValueError('Dosyada 20000’den fazla altyazı satırı var.')
+            items=[]
+            for a,b,text in track:
+                a,b=a+shift,b+shift
+                if b<=0 or a>=duration:continue
+                a,b=max(0.0,a),min(float(duration),b)
+                if b-a>=.02:items.append({'start':a,'end':b,'text':text})
+            if not items:
+                raise ValueError(f'Altyazıdaki zamanlar bu videoyla örtüşmüyor (video {stamp(duration)}). Dosya videonun başka bir sürümüne aitse “kaydırma” alanıyla zamanları kaydır.')
+            words=words_from(write_track(items,'srt',0,duration,allow_overlap=True),0,duration)
+            if len(words)>200000:raise ValueError('Bu altyazı video için çok uzun; daha kısa bir dosya seç.')
+            record={'key':key,'source_id':name,'duration':duration,'language':language,'words':words,'origin':'Yüklenen altyazı dosyası'}
+            with lock:write(key,record)
+            return {'key':key,'source_id':name,'origin':record['origin'],'words':len(words),'cues':len(items),
+                    'first':words[0]['start'],'last':words[-1]['end'],'duration':duration,'warning':coverage_warning(words,duration)}
         except (ValueError,TypeError,KeyError,OverflowError) as error:raise HTTPException(400,str(error))
     @app.post('/transcripts/load')
     def load(body:dict):

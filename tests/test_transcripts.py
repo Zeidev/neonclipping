@@ -1,8 +1,23 @@
+import asyncio
 import tempfile
 import unittest
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from starlette.requests import Request
 import transcripts
+
+
+def upload(body, query):
+    """A minimal ASGI request so the raw-body subtitle route can be called directly."""
+    sent = [False]
+    async def receive():
+        if sent[0]:
+            return {'type': 'http.disconnect'}
+        sent[0] = True
+        return {'type': 'http.request', 'body': body, 'more_body': False}
+    scope = {'type': 'http', 'method': 'POST', 'path': '/transcripts/subtitles', 'query_string': query.encode(),
+             'headers': [(b'content-length', str(len(body)).encode())]}
+    return Request(scope, receive)
 
 class Transcripts(unittest.TestCase):
     def test_phrase_search_crosses_cues_and_preserves_source_times(self):
@@ -31,5 +46,32 @@ class Transcripts(unittest.TestCase):
             # Replacing source content invalidates the old cache identity.
             (data/'source.mp4').write_bytes(b'new source')
             self.assertTrue(routes['/transcripts/load']({'id':'source'})['missing'])
+
+    def test_uploaded_srt_becomes_the_cached_transcript(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data=Path(tmp);(data/'source.mp4').touch();app=FastAPI();state={}
+            def forbidden(*args):raise AssertionError('Must not transcribe an uploaded subtitle file')
+            transcripts.attach(app,data,state,lambda p:{'duration':100},forbidden)
+            routes={r.path:r.endpoint for r in app.routes}
+            srt=('1\n00:00:01,000 --> 00:00:03,000\nMerhaba dünya\n\n'
+                 '2\n00:00:20,000 --> 00:00:23,000\nİkinci satır\n')
+            result=asyncio.run(routes['/transcripts/subtitles'](upload(srt.encode('utf-8'),'id=source&language=&shift=0')))
+            self.assertEqual(result['cues'],2);self.assertGreaterEqual(result['words'],4)
+            self.assertEqual(result['origin'],'Yüklenen altyazı dosyası');self.assertEqual(result['last'],23)
+            self.assertIn('kapsamıyor',result['warning'])                 # 100 s video, text stops at 0:23
+            cached=routes['/transcripts/load']({'id':'source'})
+            self.assertTrue(cached['cached'])
+            words=cached['transcript']['words']
+            self.assertTrue(all(w['start']<w['end']<=100 for w in words))
+            self.assertEqual(routes['/transcripts/search']({'key':result['key'],'query':'merhaba'})['matches'][0]['start'],1)
+
+            # A shift moves the whole track without re-reading the file.
+            shifted=asyncio.run(routes['/transcripts/subtitles'](upload(srt.encode('utf-8'),'id=source&language=&shift=50')))
+            self.assertEqual(shifted['first'],51)
+            # Bytes that are not a subtitle file are refused and leave the previous transcript alone.
+            with self.assertRaises(HTTPException) as error:
+                asyncio.run(routes['/transcripts/subtitles'](upload(b'not subtitles','id=source')))
+            self.assertEqual(error.exception.status_code,400)
+            self.assertEqual(routes['/transcripts/load']({'id':'source'})['transcript']['words'][0]['start'],51)
 
 if __name__=='__main__':unittest.main()

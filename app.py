@@ -414,7 +414,7 @@ def start_make(b, previous=None):
     try:up=(info.get('channel') or info.get('uploader') or '') if url else ''
     except NameError:up=''
     return games.detect(b.get('game_name') if isinstance(b.get('game_name'),str) else '',title,up,'' if url else getattr(src0,'name','')) if flags['game_aware'] else (None,[])
-   fast=False;title='';yt_words=None;video_lang='';heat=None;chat_sig=None;chat_ready=lambda:None
+   fast=False;title='';yt_words=None;video_lang='';heat=None;chat_sig=None;chat_ready=lambda:None;subtitle_words=False
    cached=previous and previous.get('plan')
    completed=previous.get('completed',{}) if cached else {}
    if cached:
@@ -460,8 +460,11 @@ def start_make(b, previous=None):
    if not cached and not url and src0:
     try:
      import transcripts
-     yt_words=transcripts.cached_source(DATA,src0,language)
-     if yt_words:save(job,{'transcript_source':'Kayıtlı tam kaynak metni'})
+     record=transcripts.cached_record(DATA,src0,language)
+     if record and record.get('words'):
+      yt_words=record['words']
+      subtitle_words=str(record.get('origin') or '').startswith('Yüklenen')      # the source's own .srt: never re-transcribe it
+      save(job,{'transcript_source':record.get('origin') or 'Kayıtlı tam kaynak metni'})
     except (OSError,ValueError):pass
    save(job,{'fast_path':fast,'title':title})
    import learn, action
@@ -694,7 +697,7 @@ def start_make(b, previous=None):
     for k in styling.KEYS+brands.KEYS+hooks.KEYS:
      if b.get(k) not in (None,''):body[k]=b[k]
     if b.get('credit_auto') and uploader and not body.get('credit'):body['credit']='Klip: '+uploader[:40]
-    if acc!='fast' or not c.get('words'):
+    if not c.get('words') or (acc!='fast' and not subtitle_words):
      # local speech model: only when you ask for Accurate / Best, or the video has no YouTube captions (local files, Twitch)
      save(job,{'stage':f'Hassas altyazılar {i+1}/{len(found)}'})
      body['words']=transcribe(DATA/(sid2+'.mp4'),start,end,DATA,(lambda m,i=i:save(job,{'stage':f'Hassas altyazılar {i+1}/{len(found)} · {m}'})),lang,(large_v3() if acc=='best' else None))['words']

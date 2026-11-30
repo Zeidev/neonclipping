@@ -28,6 +28,15 @@ class SubtitleTracks(unittest.TestCase):
         with self.assertRaises(ValueError):validate_words([{'start':0,'end':5,'text':'Outside'}],3)
         self.assertEqual(validate_words([],3),[])
 
+    def test_subtitle_file_bytes_decode_in_utf8_bom_utf16_and_cp1254(self):
+        from subtitles import decode
+        text='1\n00:00:00,000 --> 00:00:01,000\nÖğüt: çığlık\n'
+        self.assertEqual(decode(text.encode('utf-8')),text)
+        self.assertEqual(decode(b'\xef\xbb\xbf'+text.encode('utf-8')),text)
+        self.assertEqual(decode(text.encode('utf-16')),text)
+        self.assertEqual(decode(text.encode('cp1254')),text)          # .srt saved by an older Turkish Windows tool
+        self.assertEqual(decode(text),text)
+
     def test_import_does_not_silently_drop_bad_cue(self):
         from subtitles import cues
         with self.assertRaises(ValueError):

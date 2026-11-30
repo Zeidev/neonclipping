@@ -4,6 +4,17 @@ import math
 import re
 import html
 
+def decode(raw):
+    """Bytes of a subtitle file -> text. UTF-8 (with or without BOM) first, then UTF-16 when it carries its BOM, then the
+    Windows Turkish/Latin code pages: .srt files written by older Windows tools are usually cp1254 or cp1252."""
+    if isinstance(raw,str):return raw
+    encodings=('utf-8-sig','utf-16') if raw[:2] in (b'\xff\xfe',b'\xfe\xff') else ('utf-8-sig','cp1254','cp1252')
+    for encoding in encodings:
+        try:return raw.decode(encoding)
+        except UnicodeDecodeError:continue
+    return raw.decode('latin-1')
+
+
 def validate_track(items, duration=None, allow_overlap=False):
     previous=0.0
     if not isinstance(items,list) or not items or len(items)>10000:
