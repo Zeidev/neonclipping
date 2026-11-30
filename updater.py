@@ -129,15 +129,18 @@ def restart(root):
 
 
 def apply(root, busy_fn):
-    """Start the update in the background. Returns (ok, message)."""
+    """Start the update in the background. Returns (ok, message).
+    busy_fn says why the app must not restart right now: True for the generic reason, or a sentence to show as-is
+    (an upload in progress, for example, is not a job but dies just the same when the app restarts)."""
     root = Path(root)
     if is_checkout(root):
         return False, 'Bu bir git kopyası. git pull ile güncelle.'
     with _lock:
         if _state['running']:
             return False, 'Bir güncelleme zaten çalışıyor.'
-        if busy_fn():
-            return False, 'Önce çalışan klip işlerini bitir ya da durdur, sonra güncelle.'
+        busy = busy_fn()
+        if busy:
+            return False, busy if isinstance(busy, str) else 'Önce çalışan klip işlerini bitir ya da durdur, sonra güncelle.'
         sha = latest(True)
         if not sha:
             return False, 'GitHub\'a ulaşılamadı. İnternetini kontrol edip tekrar dene.'

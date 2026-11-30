@@ -36,6 +36,16 @@ async def lifespan(application):
 
 app=FastAPI(lifespan=lifespan)
 state={}
+UPLOAD={'active':0}      # videos being uploaded right now: an in-app update restarts the app, so it has to wait for these
+BUSY_STATES=('running','queued','starting','recording')
+def jobs_busy():
+ return any(row.get('status') in BUSY_STATES for row in list(state.values()))
+def update_blocked():
+ """Why an update must not start now, or '' when it may. An upload is not a job, so it needs its own check: restarting
+  the app in the middle of one throws the upload away and the page then says "add a video to begin" again."""
+ if UPLOAD['active']:return 'Bir video yükleniyor. Güncelleme yükleme bitince başlar.'
+ if jobs_busy():return 'Önce çalışan klip işlerini bitir ya da durdur, sonra güncelle.'
+ return ''
 import watchdog;watchdog.start(state,report.log_error)      # flags a job that has not moved for 15 minutes and logs where it waits
 def probe(p):
  r=subprocess.run(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True)
@@ -63,41 +73,57 @@ def upload_room(size=0):
 async def upload_stream(request:Request):
  """Upload a long video by sending the file as the raw request body. Bytes land in the data folder once, so peak
  disk use is one copy. The multipart route (kept below for older clients and the e2e tests) made Starlette spool a
- whole copy into %TEMP% first: a 3-4 hour video then needed twice its size and died with a bare 500."""
+ whole copy into %TEMP% first: a 3-4 hour video then needed twice its size and died with a bare 500.
+ The bytes go to <id>.part and only become <id>.mp4 once the file is complete and readable, so a restart or a dead
+ connection can never leave a half video behind that later looks like a real source. While this runs, /update/apply
+ refuses: restarting the app under an upload is what threw the upload away and reset the page to "add a video"."""
  try:size=int(request.headers.get('content-length') or 0)
  except ValueError:size=0
- free_=upload_room(size) if size else shutil.disk_usage(DATA).free
- id=uuid.uuid4().hex;p=DATA/(id+'.mp4');written=0
- def full():
-  return HTTPException(507,'Disk yüklerken doldu (%0.1f GB yazıldı). Sol kenar çubuğunda Depolama kartını aç, temizleme düğmelerine bas, sonra dosyayı tekrar yükle. Disk upload ke dauraan bhar gaya: Depolama kholo, clean-up dabao, phir dobara upload karo.'%(written/1024**3))
+ UPLOAD['active']+=1
  try:
-  with p.open('wb') as out:
-   async for chunk in request.stream():
-    if not chunk:continue
-    out.write(chunk);written+=len(chunk)
-    if written>free_-1024**3:raise full()
- except HTTPException:
-  p.unlink(missing_ok=True);raise
- except OSError:
-  p.unlink(missing_ok=True);raise full()
- if not written:
-  p.unlink(missing_ok=True);raise HTTPException(400,'Dosya boş görünüyor. Başka bir video dosyası seç.')
- try:m=probe(p)
- except Exception:
-  p.unlink(missing_ok=True);raise HTTPException(400,'Oynatılabilir bir video dosyası seç.')
- return {'id':id,**m}
+  free_=upload_room(size) if size else shutil.disk_usage(DATA).free
+  id=uuid.uuid4().hex;p=DATA/(id+'.mp4');part=DATA/(id+'.part');written=0
+  def full():
+   return HTTPException(507,'Disk yüklerken doldu (%0.1f GB yazıldı). Sol kenar çubuğunda Depolama kartını aç, temizleme düğmelerine bas, sonra dosyayı tekrar yükle. Disk upload ke dauraan bhar gaya: Depolama kholo, clean-up dabao, phir dobara upload karo.'%(written/1024**3))
+  try:
+   with part.open('wb') as out:
+    async for chunk in request.stream():
+     if not chunk:continue
+     out.write(chunk);written+=len(chunk)
+     if written>free_-1024**3:raise full()
+  except HTTPException:
+   part.unlink(missing_ok=True);raise
+  except OSError:
+   part.unlink(missing_ok=True);raise full()
+  if not written:
+   part.unlink(missing_ok=True);raise HTTPException(400,'Dosya boş görünüyor. Başka bir video dosyası seç.')
+  try:m=probe(part)
+  except Exception:
+   part.unlink(missing_ok=True);raise HTTPException(400,'Oynatılabilir bir video dosyası seç.')
+  os.replace(part,p)
+  return {'id':id,**m}
+ finally:
+  UPLOAD['active']-=1
 
 @app.post('/upload')
 async def upload(file:UploadFile=File(...)):
  """Form-data upload. Kept for older clients; the page now posts the file to /upload/stream instead."""
  upload_room(int(getattr(file,'size',0) or 0))
- id=uuid.uuid4().hex;p=DATA/(id+'.mp4')
- with p.open('wb') as out:
-  while b:=await file.read(4*1024*1024):out.write(b)
- try:m=probe(p)
- except Exception:
-  p.unlink(missing_ok=True);raise HTTPException(400,'Oynatılabilir bir video dosyası seç.')
- return {'id':id,**m}
+ id=uuid.uuid4().hex;p=DATA/(id+'.mp4');part=DATA/(id+'.part')
+ UPLOAD['active']+=1
+ try:
+  try:
+   with part.open('wb') as out:
+    while b:=await file.read(4*1024*1024):out.write(b)
+  except OSError:
+   part.unlink(missing_ok=True);raise
+  try:m=probe(part)
+  except Exception:
+   part.unlink(missing_ok=True);raise HTTPException(400,'Oynatılabilir bir video dosyası seç.')
+  os.replace(part,p)
+  return {'id':id,**m}
+ finally:
+  UPLOAD['active']-=1
 @app.get('/media/{id}')
 def media(id:str):
  if not id.isalnum():raise HTTPException(404)
@@ -1049,12 +1075,13 @@ def ytdl_settings_set(b:dict):
 @app.get('/update/status')
 def update_status():
  import updater
- busy=any(row.get('status') in ('running','queued','starting','recording') for row in list(state.values()))
- return updater.status(ROOT,busy)
+ return updater.status(ROOT,bool(UPLOAD['active'] or jobs_busy()))
 @app.post('/update/apply')
 def update_apply():
  import updater
- ok,msg=updater.apply(ROOT,lambda:any(row.get('status') in ('running','queued','starting','recording') for row in list(state.values())))
+ blocked=update_blocked()
+ if blocked:raise HTTPException(409,blocked)
+ ok,msg=updater.apply(ROOT,update_blocked)
  if not ok:raise HTTPException(409,msg)
  return {'ok':True,'message':msg}
 

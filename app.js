@@ -4,6 +4,9 @@ let rectEdited=false,layoutClicked=false,layoutSpecs={},editingClip=null,layoutL
 let rect={cam:{x:0,y:0,w:.25,h:.3},game:{x:.25,y:0,w:.75,h:1}};
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const status=t=>$('status').textContent=t;
+// An upload that was running when the page closed, reloaded or the app restarted leaves a marker behind: say what
+// happened instead of falling back to "Başlamak için bir video ekle.", which made the upload look like it never started.
+try{const lost=JSON.parse(localStorage.getItem('neon-upload')||'null');if(lost&&lost.name&&Date.now()-(lost.at||0)<12*3600*1000)status('Yükleme tamamlanmadı: '+lost.name+'. NeonClipping bu sırada yeniden başladı ya da pencere kapandı; dosyayı yeniden seç.');localStorage.removeItem('neon-upload');}catch(e){}
 async function request(path,body){let response;try{response=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){throw Error('NeonClipping uygulamasına ulaşılamıyor. Penceresi muhtemelen kapatıldı ya da durdu. NeonClipping’i masaüstü kısayolundan yeniden başlatıp bir kez daha dene.');}const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.detail||('İstek başarısız oldu · HTTP '+response.status));return data;}
 function signature(){return [id,Number($('start').value),Number($('end').value),$('language').value].join(':');}
 function clearWords(){words=null;wordRange='';$('words').replaceChildren();}
@@ -32,7 +35,26 @@ $('link').onclick=async(_e,range)=>{
  try{await operation;}catch(e){$('link-status').textContent=e.message;status(e.message);}finally{if(token===importToken){pendingImport=null;$('link').disabled=false;}}
  if(token===importToken&&id&&$('auto-analyze').checked&&!$('analyze').disabled)await $('analyze').onclick();
 };
-$('file').onchange=async()=>{try{const file=$('file').files[0];if(!file)return;++importToken;pendingImport=null;id=null;still=null;$('link').disabled=false;$('frames').replaceChildren();status('Kaynak yükleniyor… '+(file.size/1024**3).toFixed(1)+' GB · büyük dosyada birkaç dakika sürer, pencereyi kapatma');const response=await fetch('/upload/stream',{method:'POST',headers:{'Content-Type':'video/mp4'},body:file});const j=await response.json().catch(()=>({}));if(!response.ok)throw Error(j.detail||('Yükleme başarısız oldu · HTTP '+response.status));$('url').value='';setSource(j);setRange(0,Math.min(30,j.duration));$('link-status').textContent='Dosya hazır';status('Facecam ve oyun alanlarını çiz.');}catch(e){status(e.message);}finally{$('file').value='';}};
+// A picked file. While it uploads the page holds off every update (window.__uploading plus the localStorage marker):
+// an app restart in the middle of an upload threw the upload away, and the status line then said "add a video".
+const uploadMark=(file,on)=>{try{if(on)localStorage.setItem('neon-upload',JSON.stringify({name:file.name||'video',size:file.size||0,at:Date.now()}));else localStorage.removeItem('neon-upload');}catch(e){}};
+$('file').onchange=async()=>{
+ const file=$('file').files[0];if(!file)return;
+ ++importToken;pendingImport=null;id=null;still=null;$('link').disabled=false;$('frames').replaceChildren();
+ window.__uploading=file.name||'video';uploadMark(file,true);
+ status('Kaynak yükleniyor... '+(file.size/1024**3).toFixed(1)+' GB · büyük dosyada birkaç dakika sürer, pencereyi kapatma. Yükleme bitene kadar güncelleme başlamaz.');
+ try{
+  const response=await fetch('/upload/stream',{method:'POST',headers:{'Content-Type':'video/mp4'},body:file});
+  const j=await response.json().catch(()=>({}));
+  uploadMark(file,false);                         // the server answered: nothing of the upload is left in flight
+  if(!response.ok)throw Error(j.detail||('Yükleme başarısız oldu · HTTP '+response.status));
+  $('url').value='';setSource(j);setRange(0,Math.min(30,j.duration));$('link-status').textContent='Dosya hazır';status('Facecam ve oyun alanlarını çiz.');
+ }catch(e){
+  status(/Failed to fetch|NetworkError|Load failed/i.test(e.message)
+   ?'Yükleme yarıda kaldı: NeonClipping yeniden başladı ya da bağlantı koptu. Dosyayı yeniden seç.'
+   :e.message);
+ }finally{window.__uploading=null;$('file').value='';}
+};
 if($('srt-file'))$('srt-file').onchange=async()=>{const file=$('srt-file').files[0];if(!file)return;const note=$('srt-status');try{await requireSource();note.textContent='Altyazı okunuyor… '+file.name;const query=new URLSearchParams({id,language:$('language').value||'',shift:$('srt-shift').value||'0'});const response=await fetch('/transcripts/subtitles?'+query,{method:'POST',headers:{'Content-Type':'text/plain'},body:file});const j=await response.json().catch(()=>({}));if(!response.ok)throw Error(j.detail||('Altyazı yüklenemedi · HTTP '+response.status));note.textContent=j.warning||('Altyazı hazır · '+j.words+' kelime · '+j.cues+' satır · Klip oluştur bu metni kullanacak, konuşma yeniden yazılmayacak.');status(note.textContent);}catch(e){note.textContent=e.message;status(e.message);}finally{$('srt-file').value='';}};
 function showHighlights(jobs){highlights=jobs.flatMap(job=>(job.clips||[]).map(clip=>({...clip,job:job.job||job.id,video:job.title})));highlights=highlights.filter(h=>Number.isFinite(h.start)&&Number.isFinite(h.end));const select=$('recent');select.replaceChildren();if(!highlights.length){const option=document.createElement('option');option.textContent='Henüz öne çıkan yok — bir video ekle ve Öne çıkanları bul';select.append(option);}highlights.forEach((h,index)=>{const option=document.createElement('option');option.value=index;option.textContent=h.start.toFixed(1)+'–'+h.end.toFixed(1)+'s · '+h.title+(h.score!==undefined?' · etkinlik '+h.score:'');select.append(option);});}
 async function openHighlight(){const h=highlights[Number($('recent').value)];if(!h)return;const j=await request('/highlight-source',{job:h.job});setSource(j,h.start);setRange(h.start,h.end);status('An yüklendi. Kaynağı ve seçili alanları gözden geçir.');}
@@ -423,8 +445,12 @@ fetch('/healthz').then(r=>r.json()).then(h=>{if(h&&h.ffmpeg===false){const m='FF
 (async()=>{
  const bar=$('update-bar');if(!bar)return;
  let timer=null;
+ // A running upload must finish before the app restarts itself; the server says the same with 409, this just avoids asking.
+ const waitForUpload=async()=>{for(let i=0;i<900&&window.__uploading;i++)await new Promise(r=>setTimeout(r,i<10?500:2000));};
  const waitBack=async()=>{for(let i=0;i<120;i++){await new Promise(r=>setTimeout(r,2500));try{const h=await fetch('/healthz');if(h.ok){location.reload();return;}}catch(e){}}$('update-text').textContent='Uygulama geri gelmedi. NeonClipping’i masaüstü kısayolundan yeniden başlat.';};
- const run=async()=>{clearInterval(timer);$('update-now').disabled=true;$('update-cancel').hidden=true;$('update-text').textContent='Güncelleniyor… bu pencereyi açık tut. Sayfa kendiliğinden yenilenir.';
+ const run=async()=>{clearInterval(timer);$('update-now').disabled=true;$('update-cancel').hidden=true;
+  $('update-text').textContent=window.__uploading?'Bir video yükleniyor. Güncelleme yükleme bitince başlayacak.':'Güncelleniyor... bu pencereyi açık tut. Sayfa kendiliğinden yenilenir.';
+  await waitForUpload();$('update-text').textContent='Güncelleniyor… bu pencereyi açık tut. Sayfa kendiliğinden yenilenir.';
   try{await request('/update/apply',{});}catch(e){$('update-text').textContent=e.message;$('update-now').disabled=false;return;}
   for(let i=0;i<400;i++){await new Promise(r=>setTimeout(r,1500));try{const s=await (await fetch('/update/status')).json();if(s.error){$('update-text').textContent='Güncelleme başarısız: '+s.error;$('update-now').disabled=false;return;}if(s.stage)$('update-text').textContent=s.stage;}catch(e){break;}}
   waitBack();};
@@ -438,7 +464,7 @@ fetch('/healthz').then(r=>r.json()).then(h=>{if(h&&h.ffmpeg===false){const m='FF
   $('update-auto').onchange=()=>localStorage.setItem('nc_auto_update',$('update-auto').checked?'1':'0');
   if($('update-auto').checked&&!s.busy){let n=8;$('update-cancel').hidden=false;
    $('update-cancel').onclick=()=>{clearInterval(timer);$('update-cancel').hidden=true;$('update-auto').checked=false;localStorage.setItem('nc_auto_update','0');$('update-text').innerHTML='<b>NeonClipping’in yeni bir sürümü hazır.</b> Hazır olduğunda Şimdi güncelle’ye bas.';};
-   timer=setInterval(()=>{n--;$('update-text').innerHTML='<b>NeonClipping '+n+' s içinde güncelleniyor</b> (yeni düzeltmeler ve özellikler).';if(n<=0)run();},1000);}
+   timer=setInterval(()=>{if(window.__uploading){clearInterval(timer);$('update-cancel').hidden=true;$('update-text').innerHTML='<b>Yükleme sürüyor.</b> Otomatik güncelleme durdu; yükleme bitince <b>Şimdi güncelle</b>\'ye bas.';return;}n--;$('update-text').innerHTML='<b>NeonClipping '+n+' s içinde güncelleniyor</b> (yeni düzeltmeler ve özellikler).';if(n<=0)run();},1000);}
  }catch(e){}
 })();
 
